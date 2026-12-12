@@ -618,12 +618,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 </style>
 <style id="kelimo-v31-functional-layout-fix">
 /* Header actions: distinct, high-contrast controls on the dark green header. */
-#kelimo-main-header{position:relative!important;transform:none!important}#kelimo-brand-center{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:8px!important;text-align:center!important;width:100%!important;padding:16px 0 16px!important}#kelimo-brand-center #app-logo-secret-trigger{width:58px!important;height:58px!important;border-radius:16px!important;padding:5px!important}#kelimo-brand-center h1{font-size:21px!important;font-weight:800!important;letter-spacing:.03em!important;line-height:1.15!important;margin:0!important}#kelimo-brand-center p{font-size:13px!important;line-height:1.3!important;margin:3px 0 0!important}#kelimo-header-actions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;align-items:center!important;gap:8px!important;width:min(680px,100%)!important;margin:0 auto!important}
+#kelimo-main-header{position:relative!important;transform:none!important}#kelimo-brand-center{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:8px!important;text-align:center!important;width:100%!important;padding:16px 0 16px!important}#kelimo-brand-center #app-logo-secret-trigger{width:58px!important;height:58px!important;border-radius:16px!important;padding:5px!important}#kelimo-brand-center h1{font-size:21px!important;font-weight:800!important;letter-spacing:.03em!important;line-height:1.15!important;margin:0!important}#kelimo-brand-center p{font-size:13px!important;line-height:1.3!important;margin:3px 0 0!important}#kelimo-header-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:center!important;gap:8px!important;width:min(680px,100%)!important;margin:0 auto!important}
 #kelimo-header-actions button{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;min-height:42px!important;white-space:normal!important;text-align:center!important;border:1px solid #e5d5a8!important;border-radius:12px!important;background:#fff!important;color:#604b19!important;padding:8px 10px!important;font-size:12px!important;font-weight:750!important;line-height:1.2!important;box-shadow:0 2px 5px rgba(0,0,0,.12)!important;opacity:1!important}
 #kelimo-header-actions #voice-master-toggle[aria-pressed="true"]{background:#e7f3e5!important;color:#216b36!important;border-color:#a9d0a5!important}
 #kelimo-header-actions #btn-save-progress{background:#fff8e8!important;color:#755514!important}
 #kelimo-header-actions #btn-fullscreen{background:#f1f4f7!important;color:#34465a!important;border-color:#cbd5df!important}
-@media(max-width:640px){#kelimo-header-actions{width:100%!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;margin-top:4px!important}#kelimo-header-actions button{font-size:11px!important;min-height:38px!important;padding:6px 4px!important}}
+@media(max-width:640px){#kelimo-header-actions{width:100%!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;margin-top:4px!important}#kelimo-header-actions button{font-size:11px!important;min-height:38px!important;padding:6px 4px!important}}
 
 /* Learning card stays full width; the achievements panel is below restart controls. */
 #learn-workspace{display:block!important;width:100%!important}
@@ -970,7 +970,6 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       </div>
       <div id="kelimo-header-actions" class="text-xs">
         <button id="voice-master-toggle" type="button" class="bg-emerald-600 border border-white/25 text-white font-semibold px-3 py-1.5 rounded-full transition" aria-pressed="true" title="Yapay zeka sesli okumayı aç veya kapat">🔊 Ses: Açık</button>
-        <button id="btn-fullscreen" type="button" class="bg-white/10 border border-white/25 text-white font-semibold px-3 py-1.5 rounded-full transition" aria-pressed="false" title="Tam ekran">⛶ Tam Ekran</button>
         <button id="btn-header-share" type="button" class="bg-white/10 border border-white/25 text-white font-semibold px-3 py-1.5 rounded-full transition" title="Uygulamayı paylaş (Temiz HTML)"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;display:inline-block;vertical-align:middle;margin-right:5px;"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>Paylaş</button>
       </div>
     </div>
@@ -2638,7 +2637,7 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       const k = (document.getElementById("openai-api-key")?.value || "").trim();
       if (!k) { setVoiceStatus("Önce OpenAI API anahtarını girin.", true); return; }
       openaiApiKey = k;
-      document.getElementById("openai-api-key").value = "";
+      const keyEl = document.getElementById("openai-api-key"); if (keyEl) keyEl.value = "";
       setVoiceStatus("OpenAI API anahtarı yalnızca bu oturum için geçici belleğe (RAM) alındı.");
     });
     document.getElementById("openai-clear-key")?.addEventListener("click", () => {
@@ -2665,31 +2664,6 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       renderVoiceMasterToggle();
     });
 
-    // Request fullscreen on startup. Browsers may block this for local HTML files
-    // until a user gesture; installed standalone PWAs already open without browser chrome.
-    const fullscreenButton = document.getElementById("btn-fullscreen");
-    function renderFullscreenButton() {
-      const active = !!document.fullscreenElement;
-      fullscreenButton?.setAttribute("aria-pressed", String(active));
-      if (fullscreenButton) {
-        fullscreenButton.textContent = active ? "⛶ Tam Ekrandan Çık" : "⛶ Tam Ekran";
-        fullscreenButton.title = active ? "Tam ekrandan çık" : "Tam ekran";
-      }
-    }
-    async function requestKelimoFullscreen(showError) {
-      if (document.fullscreenElement) return true;
-      try { await document.documentElement.requestFullscreen(); return true; }
-      catch(e) { if (showError) showToast("Tarayıcı tam ekran moduna izin vermedi."); return false; }
-    }
-    fullscreenButton?.addEventListener("click", async () => {
-      try {
-        if (document.fullscreenElement) await document.exitFullscreen();
-        else await requestKelimoFullscreen(true);
-      } catch(e) { if (typeof showToast === "function") showToast("Tam ekran modu değiştirilemedi."); }
-      renderFullscreenButton();
-    });
-    document.addEventListener("fullscreenchange", renderFullscreenButton);
-    renderFullscreenButton();
     
 
     function speakWithDeviceAI(textToRead, lang) {
@@ -3883,10 +3857,19 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
             modal.remove();
             return;
           }
-          showToast("Bu tarayıcı doğrudan paylaşımı desteklemiyor.");
+          const shareUrl = window.location.protocol.startsWith("http")
+            ? window.location.href
+            : "https://ismailocak2016-hub.github.io/Kalim-t/";
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(shareUrl);
+            showToast("Uygulama bağlantısı kopyalandı: " + shareUrl);
+            modal.remove();
+            return;
+          }
+          showToast("Paylaşmak için sayfayı HTTPS bağlantısı üzerinden aç.");
         } catch (err) {
           if (err && err.name === "AbortError") return;
-          showToast("Paylaşım açılamadı.");
+          showToast("Paylaşım açılamadı (HTTPS üzerinden açıldığında çalışır).");
         }
       });
     }
