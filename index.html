@@ -4232,15 +4232,15 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
     (function showAnimatedLaunchSplash() {
       const splash = document.createElement("div");
       splash.id = "kelimo-launch-splash";
-      splash.style.cssText = "position:fixed;inset:0;z-index:99999;background:#ffffff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;opacity:1;transition:opacity 1.0s cubic-bezier(0.4,0,0.2,1);cursor:pointer;";
+      splash.style.cssText = "position:fixed;inset:0;z-index:99999;background:#ffffff;opacity:1;transition:opacity .42s cubic-bezier(0.4,0,0.2,1);cursor:pointer;overflow:hidden;";
       splash.innerHTML = `
-        <div style="display:flex;flex-direction:column;align-items:center;gap:16px;">
-          <div><svg viewBox="0 0 64 64" style="width:clamp(160px,42vw,192px);height:clamp(160px,42vw,192px);display:block;" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="64" height="64" rx="17" fill="#ffffff"/><path d="M32 4.5 L35.2 8.8 L32 13.1 L28.8 8.8 Z M32 6.4 L30.3 8.8 L32 11.2 L33.7 8.8 Z" fill="#8d7433" fill-rule="evenodd"/><circle cx="32" cy="8.8" r="0.75" fill="#8d7433"/><path d="M32 14.3 L33.8 15.4 Q33.5 17.5 32 19.0 Q30.5 17.5 30.2 15.4 Z" fill="#8d7433"/><path d="M30.3 18.0 L24.6 23.6 Q22.6 25.6 22.6 28.4 L22.6 59.2 L27.0 56.5 Q29.8 54.6 29.8 51.8 L29.8 51.4 L27.8 51.4 L27.8 52.2 Q27.0 53.6 24.8 55.0 L24.8 28.2 Q24.8 26.2 26.2 24.7 L30.3 20.6 Z" fill="#b59636"/><path d="M30.3 25.0 L30.3 52.0 L27.8 52.0 L27.8 27.5 Z" fill="#d0b45b"/><path d="M33.7 18.0 L39.4 23.6 Q41.4 25.6 41.4 28.4 L41.4 59.2 L37.0 56.5 Q34.2 54.6 34.2 51.8 L34.2 51.4 L36.2 51.4 L36.2 52.2 Q37.0 53.6 39.2 55.0 L39.2 28.2 Q39.2 26.2 37.8 24.7 L33.7 20.6 Z" fill="#b59636"/><path d="M33.7 25.0 L33.7 52.0 L36.2 52.0 L36.2 27.5 Z" fill="#d0b45b"/></svg></div>
-          <div id="kelimo-splash-texts" style="display:flex;flex-direction:column;align-items:center;gap:11px;opacity:0;transform:translateY(16px);transition:opacity 1.45s cubic-bezier(0.22,1,0.36,1), transform 1.45s cubic-bezier(0.22,1,0.36,1);">
-            <div style="font-size:32px;font-weight:800;color:#1c1917;letter-spacing:.02em;">Kalimāt</div>
-            <div style="font-size:16.5px;font-weight:500;color:#8d7433;max-width:360px;line-height:1.45;">İslam’ı Anlamak, Hayatı Anlamaktır.</div>
-            <div id="kelimo-splash-ui-label" style="margin-top:6px;font-size:13.5px;font-weight:600;letter-spacing:.08em;color:#a8a29e;">${getUiBrandName()}</div>
-          </div>
+        <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;">
+          <svg viewBox="0 0 64 64" style="width:clamp(192px,48vw,224px);height:clamp(192px,48vw,224px);display:block;" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="64" height="64" rx="17" fill="#ffffff"/><path d="M32 4.5 L35.2 8.8 L32 13.1 L28.8 8.8 Z M32 6.4 L30.3 8.8 L32 11.2 L33.7 8.8 Z" fill="#8d7433" fill-rule="evenodd"/><circle cx="32" cy="8.8" r="0.75" fill="#8d7433"/><path d="M32 14.3 L33.8 15.4 Q33.5 17.5 32 19.0 Q30.5 17.5 30.2 15.4 Z" fill="#8d7433"/><path d="M30.3 18.0 L24.6 23.6 Q22.6 25.6 22.6 28.4 L22.6 59.2 L27.0 56.5 Q29.8 54.6 29.8 51.8 L29.8 51.4 L27.8 51.4 L27.8 52.2 Q27.0 53.6 24.8 55.0 L24.8 28.2 Q24.8 26.2 26.2 24.7 L30.3 20.6 Z" fill="#b59636"/><path d="M30.3 25.0 L30.3 52.0 L27.8 52.0 L27.8 27.5 Z" fill="#d0b45b"/><path d="M33.7 18.0 L39.4 23.6 Q41.4 25.6 41.4 28.4 L41.4 59.2 L37.0 56.5 Q34.2 54.6 34.2 51.8 L34.2 51.4 L36.2 51.4 L36.2 52.2 Q37.0 53.6 39.2 55.0 L39.2 28.2 Q39.2 26.2 37.8 24.7 L33.7 20.6 Z" fill="#b59636"/><path d="M33.7 25.0 L33.7 52.0 L36.2 52.0 L36.2 27.5 Z" fill="#d0b45b"/></svg>
+        </div>
+        <div id="kelimo-splash-texts" style="position:absolute;top:calc(50% + clamp(98px, 24vw, 114px));left:50%;width:calc(100% - 48px);max-width:380px;display:flex;flex-direction:column;align-items:center;gap:9px;text-align:center;opacity:0;transform:translate(-50%, 14px);transition:opacity 1.15s cubic-bezier(0.22,1,0.36,1), transform 1.15s cubic-bezier(0.22,1,0.36,1);">
+          <div style="font-size:32px;font-weight:800;color:#1c1917;letter-spacing:.02em;">Kalimāt</div>
+          <div style="font-size:16.5px;font-weight:500;color:#8d7433;line-height:1.45;">İslam’ı Anlamak, Hayatı Anlamaktır.</div>
+          <div id="kelimo-splash-ui-label" style="margin-top:4px;font-size:13.5px;font-weight:600;letter-spacing:.08em;color:#a8a29e;">${getUiBrandName()}</div>
         </div>`;
       document.body.appendChild(splash);
 
@@ -4248,9 +4248,9 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       setTimeout(() => {
         if (textsEl) {
           textsEl.style.opacity = "1";
-          textsEl.style.transform = "translateY(0)";
+          textsEl.style.transform = "translate(-50%, 0)";
         }
-      }, 600);
+      }, 350);
 
       let finished = false;
       const transitionToOverview = () => {
@@ -4263,10 +4263,10 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
         proceed();
         splash.style.opacity = "0";
         splash.style.pointerEvents = "none";
-        setTimeout(() => { splash.remove(); }, 1040);
+        setTimeout(() => { splash.remove(); }, 440);
       };
       splash.addEventListener("click", transitionToOverview);
-      setTimeout(transitionToOverview, 4000);
+      setTimeout(transitionToOverview, 2700);
     })();
     tryPlayBismillahOnOpen();
 
