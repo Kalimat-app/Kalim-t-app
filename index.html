@@ -1728,13 +1728,13 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
         const btn = document.getElementById(`tab-${t}`);
         const view = document.getElementById(`view-${t}`);
         if (state.tab === t) {
-          btn.classList.add("tab-active");
-          btn.classList.remove("text-stone-600", "hover:bg-stone-100");
-          view.classList.remove("hidden");
+          btn?.classList.add("tab-active");
+          btn?.classList.remove("text-stone-600", "hover:bg-stone-100");
+          view?.classList.remove("hidden");
         } else {
-          btn.classList.remove("tab-active");
-          btn.classList.add("text-stone-600", "hover:bg-stone-100");
-          view.classList.add("hidden");
+          btn?.classList.remove("tab-active");
+          btn?.classList.add("text-stone-600", "hover:bg-stone-100");
+          view?.classList.add("hidden");
         }
       });
     }
@@ -1939,7 +1939,7 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
         </div>`;
       }).join("");
       const streak = Number(localStorage.getItem("kelimo-learning-streak") || 0);
-      document.getElementById("kelimo-streak").textContent = `${streak} gün`;
+      const streakEl = document.getElementById("kelimo-streak"); if (streakEl) streakEl.textContent = `${streak} gün`;
       renderStudyTimeUI();
     }
     function toLocalDateKey(date) {
@@ -3476,12 +3476,12 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       showToast("Kelime tekrar desteye eklendi");
     });
 
-    document.getElementById("search-input").addEventListener("input", (e) => {
+    document.getElementById("search-input")?.addEventListener("input", (e) => {
       state.searchQuery = e.target.value;
       renderListView();
     });
 
-    document.getElementById("list-lesson-filter").addEventListener("change", (e) => {
+    document.getElementById("list-lesson-filter")?.addEventListener("change", (e) => {
       state.listLessonFilter = e.target.value;
       renderListView();
     });
