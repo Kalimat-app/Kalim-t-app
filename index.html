@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr"><head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#064e3b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1066,6 +1066,7 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
 
         <!-- Back of Card (Hidden until revealed) -->
         <div id="card-back" class="hidden fade-in border-t border-stone-200 pt-5 space-y-4">
+          <div id="voice-result-banner" class="hidden" aria-live="polite"></div>
           <div id="meaning-audio-trigger" role="button" tabindex="0" class="kelimo-word-audio-btn w-full max-w-xl mx-auto block text-center p-3 space-y-3 cursor-pointer" title="Türkçe anlamı ve açıklamayı dinlemek için tıkla">
             <div class="space-y-1.5">
               <div class="text-xs uppercase tracking-wider text-amber-700 font-semibold" id="card-back-label"></div>
@@ -1303,7 +1304,7 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       { id: 19, lesson: 1, ar: "سَكَتَ", tr: "sakata", meaning: "sustu, sükût etti; (7:154) öfkesi dindi, sakinleşti", ctx: "Öfkenin dinmesi veya konuşmamak anlamında.", root: "س ك ت", verse: "Q 7:154" },
       { id: 20, lesson: 1, ar: "أَخَذَ", tr: "ʾaḫaḏa", meaning: "aldı, yakaladı, azapla tuttu", ctx: "Ahid/söz almak veya zalimleri azapla yakalamak.", root: "أ خ ذ", verse: "Q 3:81; Q 7:154; Q 11:102", crossRef: "#78 اِتَّخَذْتُمْ" },
       { id: 21, lesson: 1, ar: "صَبَرَ", tr: "ṣabara", meaning: "sabretti, tahammül etti, sebat etti", ctx: "İbadette, musibette ve günahtan kaçınmada sebat.", root: "ص ب ر", verse: "Q 42:43" },
-      { id: 22, lesson: 1, ar: "الصَّمَدُ", tr: "aṣ-ṣamadu", meaning: "Samed (her şeyin kendisine muhtaç olduğu)", ctx: "İhlas Suresi'nde Allah'ın yüce sıfatı (Allahu's-Samed).", root: "ص م د", verse: "112:2" },
+      { id: 22, lesson: 1, ar: "اَلصَّمَدُ", tr: "aṣ-ṣamadu", meaning: "Samed (her şeyin kendisine muhtaç olduğu)", ctx: "İhlas Suresi'nde Allah'ın yüce sıfatı (Allahu's-Samed).", root: "ص م د", verse: "112:2" },
       { id: 23, lesson: 1, ar: "غَفَرَ", tr: "ġafara", meaning: "bağışladı, mağfiret etti, günahları örttü", ctx: "Allah'ın Gafûr/Gaffâr sıfatı ve istiğfar.", root: "غ ف ر", verse: "Q 42:43" },
       { id: 24, lesson: 1, ar: "رَجَعَ", tr: "raǧaʿa", meaning: "döndü, rücu etti", ctx: "Allah'a dönüş ('İnnâ lillâhi ve innâ ileyhi râciûn').", root: "ر ج ع", verse: "Q 7:150" },
       { id: 25, lesson: 1, ar: "عَمِلَ", tr: "ʿamila", meaning: "amel etti, işledi, çalıştı", ctx: "'Âmenû ve amilü's-sâlihât' (iman edip salih amel işleyenler).", root: "ع م ل", verse: "Q 16:97 (vb. 40:40, 41:46)" },
@@ -2123,9 +2124,14 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       updateDirectionAudioLabels();
 
       const voiceFb = document.getElementById("voice-answer-feedback");
+      const voiceBanner = document.getElementById("voice-result-banner");
       if (!state.revealed && !voiceAutoGradingPending) {
         voiceTranscript = "";
         if (voiceFb) { voiceFb.textContent = ""; voiceFb.classList.add("hidden"); }
+        if (voiceBanner) {
+          voiceBanner.textContent = "";
+          voiceBanner.className = "hidden";
+        }
         const micPrompt = document.getElementById("mic-permission-prompt");
         if (micPrompt) micPrompt.classList.add("hidden");
       }
@@ -3122,32 +3128,61 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       if (!item) return;
 
       const isCorrect = evaluateSpokenAnswer(answer, item);
+      const expectedText = state.direction === "tr-ar" ? item.ar : item.meaning;
       const fb = document.getElementById("voice-answer-feedback");
       if (fb) {
         fb.classList.remove("hidden");
         if (isCorrect) {
-          fb.style.color = "#4c745b";
-          fb.textContent = `✓ Doğru! (“${answer}”) — Biliyorum seçiliyor...`;
+          fb.style.color = "#166534";
+          fb.textContent = `✓ Doğru! Çok güzel! (“${answer}”)`;
         } else {
-          fb.style.color = "#a94d3f";
-          fb.textContent = `✗ Yanlış (“${answer}”) — Tekrar Sor seçiliyor...`;
+          fb.style.color = "#991b1b";
+          fb.textContent = `✗ Yanlış — Söylediğin: “${answer}”`;
         }
       }
 
-      // Reveal answer briefly so user sees why it was graded, then auto-click green/red
+      const banner = document.getElementById("voice-result-banner");
+      if (banner) {
+        banner.textContent = "";
+        banner.className = isCorrect ? "kelimo-voice-result-ok" : "kelimo-voice-result-bad";
+        const titleDiv = document.createElement("div");
+        titleDiv.className = "kelimo-vr-title";
+        titleDiv.textContent = isCorrect ? "✓ Doğru! Çok güzel!" : "✗ Yanlış cevap";
+        const detailDiv = document.createElement("div");
+        detailDiv.className = "kelimo-vr-detail";
+        detailDiv.textContent = `Söylediğin: “${answer}”`;
+        banner.appendChild(titleDiv);
+        banner.appendChild(detailDiv);
+        if (!isCorrect) {
+          const expDiv = document.createElement("div");
+          expDiv.className = "kelimo-vr-expected";
+          expDiv.textContent = `Doğrusu: ${expectedText}`;
+          banner.appendChild(expDiv);
+        }
+      }
+
+      if (isCorrect) {
+        showToast(`✓ Doğru! Çok güzel: “${answer}”`);
+      } else {
+        showToast(`✗ Yanlış — Söylediğin: “${answer}”`);
+      }
+
+      // Reveal answer so user sees the banner & why it was graded, then auto-click green/red
       voiceAutoGradingPending = true;
       if (!state.revealed) {
         state.revealed = true;
         renderLearnView();
       }
 
+      const delayMs = isCorrect ? 1400 : 2600;
       voiceAutoGradeTimer = setTimeout(() => {
         voiceAutoGradingPending = false;
         voiceTranscript = "";
         if (fb) { fb.textContent = ""; fb.classList.add("hidden"); }
+        if (banner) { banner.textContent = ""; banner.className = "hidden"; }
         const btn = document.getElementById(isCorrect ? "btn-know" : "btn-practice");
         if (btn) btn.click();
-      }, 900);
+      }, delayMs);
     }
 
     function stopVoiceRecognitionUI() {
@@ -3861,7 +3896,17 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
 #grade-row #btn-practice { order:2 !important; background:#d93636 !important; border:2px solid #b92c2c !important; }
 #grade-row #btn-know:hover { background:#1d7d39 !important; }
 #grade-row #btn-practice:hover { background:#bd2929 !important; }
+
+#voice-result-banner { border-radius:14px !important; padding:12px 14px !important; text-align:center !important; font-size:13.5px !important; line-height:1.45 !important; }
+#voice-result-banner.kelimo-voice-result-ok { background:#edf7eb !important; border:1.5px solid #86efac !important; color:#166534 !important; }
+#voice-result-banner.kelimo-voice-result-bad { background:#fef2f2 !important; border:1.5px solid #fca5a5 !important; color:#991b1b !important; }
+#voice-result-banner .kelimo-vr-title { font-weight:800 !important; font-size:14.5px !important; margin-bottom:3px !important; }
+#voice-result-banner .kelimo-vr-detail { font-size:13px !important; font-weight:600 !important; }
+#voice-result-banner .kelimo-vr-expected { font-size:12.5px !important; margin-top:4px !important; opacity:.92 !important; }
+
+html, body { touch-action: manipulation; -ms-touch-action: manipulation; }
 </style>
 
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{});}</script>
+<script>document.addEventListener('gesturestart',function(e){e.preventDefault();},{passive:false});document.addEventListener('touchstart',function(e){if(e.touches&&e.touches.length>1){e.preventDefault();}},{passive:false});document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1){e.preventDefault();}},{passive:false});</script>
 </body></html>
