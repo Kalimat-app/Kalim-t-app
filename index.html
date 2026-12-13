@@ -3890,7 +3890,7 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
 
       const overlay = document.createElement("div");
       overlay.id = "kelimo-welcome-overlay";
-      overlay.style.cssText = "position:fixed;inset:0;z-index:99990;background:rgba(28,25,23,.54);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;";
+      overlay.style.cssText = "position:fixed;inset:0;z-index:99990;background:rgba(28,25,23,.54);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;transition:opacity .32s ease;";
       overlay.innerHTML = `
         <div id="kelimo-welcome-card" style="background:#ffffff;color:#1c1917;width:100%;max-width:440px;border-radius:22px;border:1px solid #e6e0d4;padding:22px 20px;box-shadow:0 24px 60px rgba(0,0,0,.22);text-align:center;cursor:pointer;">
           <div style="display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:14px;">
@@ -3937,6 +3937,7 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
           <div style="margin-top:12px;font-size:11px;font-weight:600;letter-spacing:.06em;color:#a8a29e;">tevhid UI</div>
         </div>`;
       document.body.appendChild(overlay);
+      requestAnimationFrame(() => { requestAnimationFrame(() => { overlay.style.opacity = "1"; }); });
       const dismiss = () => {
         triggerHaptic("tap");
         flushPendingBismillah();
@@ -4136,7 +4137,41 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
     renderAll();
     // Persist a normalized snapshot after startup without changing the restored position.
     saveState();
-    showWelcomeMotivationOverlay();
+    (function showAnimatedLaunchSplash() {
+      const splash = document.createElement("div");
+      splash.id = "kelimo-launch-splash";
+      splash.style.cssText = "position:fixed;inset:0;z-index:99999;background:#ffffff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;opacity:1;transition:opacity .42s ease;cursor:pointer;";
+      splash.innerHTML = `
+        <div style="display:flex;flex-direction:column;align-items:center;gap:10px;">
+          <div style="transform:scale(1);transition:transform .45s ease;"><svg viewBox="0 0 64 64" width="104" height="104" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="64" height="64" rx="17" fill="#ffffff"/><path d="M32 4.5 L35.2 8.8 L32 13.1 L28.8 8.8 Z M32 6.4 L30.3 8.8 L32 11.2 L33.7 8.8 Z" fill="#8d7433" fill-rule="evenodd"/><circle cx="32" cy="8.8" r="0.75" fill="#8d7433"/><path d="M32 14.3 L33.8 15.4 Q33.5 17.5 32 19.0 Q30.5 17.5 30.2 15.4 Z" fill="#8d7433"/><path d="M30.3 18.0 L24.6 23.6 Q22.6 25.6 22.6 28.4 L22.6 59.2 L27.0 56.5 Q29.8 54.6 29.8 51.8 L29.8 51.4 L27.8 51.4 L27.8 52.2 Q27.0 53.6 24.8 55.0 L24.8 28.2 Q24.8 26.2 26.2 24.7 L30.3 20.6 Z" fill="#b59636"/><path d="M30.3 25.0 L30.3 52.0 L27.8 52.0 L27.8 27.5 Z" fill="#d0b45b"/><path d="M33.7 18.0 L39.4 23.6 Q41.4 25.6 41.4 28.4 L41.4 59.2 L37.0 56.5 Q34.2 54.6 34.2 51.8 L34.2 51.4 L36.2 51.4 L36.2 52.2 Q37.0 53.6 39.2 55.0 L39.2 28.2 Q39.2 26.2 37.8 24.7 L33.7 20.6 Z" fill="#b59636"/><path d="M33.7 25.0 L33.7 52.0 L36.2 52.0 L36.2 27.5 Z" fill="#d0b45b"/></svg></div>
+          <div id="kelimo-splash-texts" style="display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0;transform:translateY(10px);transition:opacity .52s ease, transform .52s ease;">
+            <div style="font-size:24px;font-weight:800;color:#1c1917;letter-spacing:.02em;margin-top:2px;">Kalimāt</div>
+            <div style="font-size:13.5px;font-weight:500;color:#8d7433;max-width:300px;line-height:1.45;">İslam’ı Anlamak, Hayatı Anlamaktır.</div>
+            <div style="margin-top:6px;font-size:11.5px;font-weight:600;letter-spacing:.08em;color:#a8a29e;">tevhid UI</div>
+          </div>
+        </div>`;
+      document.body.appendChild(splash);
+
+      const textsEl = document.getElementById("kelimo-splash-texts");
+      setTimeout(() => {
+        if (textsEl) {
+          textsEl.style.opacity = "1";
+          textsEl.style.transform = "translateY(0)";
+        }
+      }, 220);
+
+      let finished = false;
+      const transitionToOverview = () => {
+        if (finished) return;
+        finished = true;
+        showWelcomeMotivationOverlay();
+        splash.style.opacity = "0";
+        splash.style.pointerEvents = "none";
+        setTimeout(() => { splash.remove(); }, 440);
+      };
+      splash.addEventListener("click", transitionToOverview);
+      setTimeout(transitionToOverview, 2100);
+    })();
     tryPlayBismillahOnOpen();
 
   </script>
