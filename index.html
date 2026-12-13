@@ -2122,6 +2122,8 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
           voiceBanner.textContent = "";
           voiceBanner.className = "hidden";
         }
+        const cbEl = document.getElementById("card-back");
+        if (cbEl) cbEl.classList.remove("kelimo-voice-panel-ok", "kelimo-voice-panel-bad");
         const micPrompt = document.getElementById("mic-permission-prompt");
         if (micPrompt) micPrompt.classList.add("hidden");
       }
@@ -3031,6 +3033,8 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       voiceTranscript = "";
       const cardEl = document.getElementById("flashcard-container");
       if (cardEl) cardEl.classList.remove("kelimo-hold-reading");
+      const cardBackEl = document.getElementById("card-back");
+      if (cardBackEl) cardBackEl.classList.remove("kelimo-voice-panel-ok", "kelimo-voice-panel-bad");
       const fbEl = document.getElementById("voice-answer-feedback");
       if (fbEl) { fbEl.textContent = ""; fbEl.classList.add("hidden"); }
       const bannerEl = document.getElementById("voice-result-banner");
@@ -3155,6 +3159,12 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
         }
       }
 
+      const cardBackPanel = document.getElementById("card-back");
+      if (cardBackPanel) {
+        cardBackPanel.classList.remove("kelimo-voice-panel-ok", "kelimo-voice-panel-bad");
+        cardBackPanel.classList.add(isCorrect ? "kelimo-voice-panel-ok" : "kelimo-voice-panel-bad");
+      }
+
       const banner = document.getElementById("voice-result-banner");
       let progressFill = null;
       if (banner) {
@@ -3180,18 +3190,13 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
           const detailDiv = document.createElement("div");
           detailDiv.className = "kelimo-vr-detail";
           detailDiv.textContent = `Söylediğin: “${answer}”`;
-          const expDiv = document.createElement("div");
-          expDiv.className = "kelimo-vr-expected";
-          expDiv.textContent = `Doğrusu: ${expectedText}`;
           banner.appendChild(titleDiv);
           banner.appendChild(detailDiv);
-          banner.appendChild(expDiv);
         }
       }
 
       if (isCorrect) {
         triggerHaptic("green");
-        showToast("✓ Doğru!");
         window._kelimoSkipNextGreenAudio = true;
         window._kelimoSkipNextRedAudio = false;
         if (state.queue.length > 1) {
@@ -3201,8 +3206,7 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
         triggerHaptic("red");
         window._kelimoSkipNextGreenAudio = false;
         window._kelimoSkipNextRedAudio = true;
-        showToast(`✗ Yanlış — Söylediğin: “${answer}”`);
-        try { speakButtonReaction(RED_SUPPLICATIONS, "red"); } catch (e) {}
+        try { speakTurkishExplanation(item); } catch (e) {}
       }
 
       // Reveal answer so user sees the banner & why it was graded, then auto-click green/red
@@ -3998,18 +4002,21 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
 #grade-row #btn-know:hover { background:#1d7d39 !important; }
 #grade-row #btn-practice:hover { background:#bd2929 !important; }
 
-#voice-result-banner { position:relative !important; overflow:hidden !important; border-radius:14px !important; padding:10px 14px 12px !important; text-align:center !important; font-size:13.5px !important; line-height:1.45 !important; user-select:none !important; -webkit-user-select:none !important; -webkit-touch-callout:none !important; }
-#voice-result-banner.kelimo-voice-result-ok { background:#edf7eb !important; border:1.5px solid #86efac !important; color:#166534 !important; }
-#voice-result-banner.kelimo-voice-result-bad { background:#fef2f2 !important; border:1.5px solid #fca5a5 !important; color:#991b1b !important; }
-#voice-result-banner .kelimo-vr-progress-track { width:100% !important; height:5px !important; border-radius:999px !important; overflow:hidden !important; margin-bottom:9px !important; background:rgba(0,0,0,.10) !important; }
+#card-back.kelimo-voice-panel-ok { background:#edf7eb !important; border:2px solid #86efac !important; border-radius:16px !important; padding:14px !important; margin-top:4px !important; }
+#card-back.kelimo-voice-panel-bad { background:#fef2f2 !important; border:2px solid #fca5a5 !important; border-radius:16px !important; padding:14px !important; margin-top:4px !important; }
+#card-back.kelimo-voice-panel-ok #grade-row, #card-back.kelimo-voice-panel-bad #grade-row { display:none !important; }
+#card-back.kelimo-voice-panel-ok #meaning-audio-trigger, #card-back.kelimo-voice-panel-bad #meaning-audio-trigger { background:transparent !important; border-color:transparent !important; box-shadow:none !important; padding-top:4px !important; }
+#voice-result-banner { position:relative !important; overflow:hidden !important; border-radius:12px !important; padding:0 !important; text-align:center !important; font-size:13.5px !important; line-height:1.45 !important; user-select:none !important; -webkit-user-select:none !important; -webkit-touch-callout:none !important; }
+#voice-result-banner.kelimo-voice-result-ok { background:transparent !important; border:none !important; color:#166534 !important; }
+#voice-result-banner.kelimo-voice-result-bad { background:transparent !important; border:none !important; color:#991b1b !important; }
+#voice-result-banner .kelimo-vr-progress-track { width:100% !important; height:5px !important; border-radius:999px !important; overflow:hidden !important; margin-bottom:10px !important; background:rgba(0,0,0,.10) !important; }
 #voice-result-banner.kelimo-voice-result-ok .kelimo-vr-progress-track { background:rgba(22,101,52,.16) !important; }
 #voice-result-banner.kelimo-voice-result-ok .kelimo-vr-progress-fill { background:#16a34a !important; }
 #voice-result-banner.kelimo-voice-result-bad .kelimo-vr-progress-track { background:rgba(153,27,27,.16) !important; }
 #voice-result-banner.kelimo-voice-result-bad .kelimo-vr-progress-fill { background:#dc2626 !important; }
 #voice-result-banner .kelimo-vr-progress-fill { width:0%; height:100% !important; border-radius:999px !important; transition:none !important; will-change:width; }
-#voice-result-banner .kelimo-vr-title { font-weight:800 !important; font-size:14.5px !important; margin-bottom:3px !important; }
-#voice-result-banner .kelimo-vr-detail { font-size:13px !important; font-weight:600 !important; }
-#voice-result-banner .kelimo-vr-expected { font-size:12.5px !important; margin-top:4px !important; opacity:.92 !important; }
+#voice-result-banner .kelimo-vr-title { font-weight:800 !important; font-size:15px !important; margin-bottom:3px !important; }
+#voice-result-banner .kelimo-vr-detail { font-size:13.5px !important; font-weight:600 !important; }
 #flashcard-container.kelimo-hold-reading, #flashcard-container.kelimo-hold-reading * { user-select:none !important; -webkit-user-select:none !important; -webkit-touch-callout:none !important; }
 
 html, body { touch-action: manipulation; -ms-touch-action: manipulation; }
