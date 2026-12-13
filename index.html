@@ -3134,7 +3134,7 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
         fb.classList.remove("hidden");
         if (isCorrect) {
           fb.style.color = "#166534";
-          fb.textContent = `✓ Doğru! Çok güzel! (“${answer}”)`;
+          fb.textContent = "✓ Doğru!";
         } else {
           fb.style.color = "#991b1b";
           fb.textContent = `✗ Yanlış — Söylediğin: “${answer}”`;
@@ -3147,23 +3147,32 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
         banner.className = isCorrect ? "kelimo-voice-result-ok" : "kelimo-voice-result-bad";
         const titleDiv = document.createElement("div");
         titleDiv.className = "kelimo-vr-title";
-        titleDiv.textContent = isCorrect ? "✓ Doğru! Çok güzel!" : "✗ Yanlış cevap";
-        const detailDiv = document.createElement("div");
-        detailDiv.className = "kelimo-vr-detail";
-        detailDiv.textContent = `Söylediğin: “${answer}”`;
-        banner.appendChild(titleDiv);
-        banner.appendChild(detailDiv);
-        if (!isCorrect) {
+        if (isCorrect) {
+          titleDiv.style.marginBottom = "0";
+          titleDiv.textContent = "✓ Doğru!";
+          banner.appendChild(titleDiv);
+        } else {
+          titleDiv.textContent = "✗ Yanlış cevap";
+          const detailDiv = document.createElement("div");
+          detailDiv.className = "kelimo-vr-detail";
+          detailDiv.textContent = `Söylediğin: “${answer}”`;
           const expDiv = document.createElement("div");
           expDiv.className = "kelimo-vr-expected";
           expDiv.textContent = `Doğrusu: ${expectedText}`;
+          banner.appendChild(titleDiv);
+          banner.appendChild(detailDiv);
           banner.appendChild(expDiv);
         }
       }
 
       if (isCorrect) {
-        showToast(`✓ Doğru! Çok güzel: “${answer}”`);
+        showToast("✓ Doğru!");
+        window._kelimoSkipNextGreenAudio = true;
+        if (state.queue.length > 1) {
+          try { speakButtonReaction(GREEN_REACTIONS, "green"); } catch (e) {}
+        }
       } else {
+        window._kelimoSkipNextGreenAudio = false;
         showToast(`✗ Yanlış — Söylediğin: “${answer}”`);
       }
 
@@ -3332,9 +3341,13 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
     document.getElementById("btn-know").addEventListener("click", () => {
       triggerHaptic("green");
       if (state.queue.length === 0) return;
-      stopSpeech();
-      if (state.queue.length > 1) {
-        speakButtonReaction(GREEN_REACTIONS, "green");
+      if (window._kelimoSkipNextGreenAudio) {
+        window._kelimoSkipNextGreenAudio = false;
+      } else {
+        stopSpeech();
+        if (state.queue.length > 1) {
+          speakButtonReaction(GREEN_REACTIONS, "green");
+        }
       }
       recordKelimoLearningDay();
       const entry = state.queue.shift();
@@ -3907,6 +3920,6 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
 html, body { touch-action: manipulation; -ms-touch-action: manipulation; }
 </style>
 
-<script>if('serviceWorker'in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{});}</script>
+<script>if('serviceWorker'in navigator){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{});}</script>
 <script>document.addEventListener('gesturestart',function(e){e.preventDefault();},{passive:false});document.addEventListener('touchstart',function(e){if(e.touches&&e.touches.length>1){e.preventDefault();}},{passive:false});document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1){e.preventDefault();}},{passive:false});</script>
 </body></html>
