@@ -987,10 +987,10 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       <section id="progress-overview" class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm space-y-3">
         <div class="flex items-center justify-between gap-2"><strong class="text-stone-800 text-sm">İlerlemem</strong><span class="text-xs text-stone-500">Paket ve genel ilerleme</span></div>
         <div class="kelimo-progress-grid">
-          <div class="flex items-center justify-between gap-2 text-xs kelimo-progress-heading"><span class="font-semibold text-stone-700">Mevcut Paket</span><span id="package-progress-label" class="text-stone-600 tabular-nums">3 / 9</span></div>
-          <div class="flex items-center justify-between gap-2 text-xs kelimo-progress-heading"><span class="font-semibold text-stone-700">Tüm Kelimeler</span><span id="overall-progress-label" class="text-stone-600 tabular-nums">36 / 191</span></div>
-          <div class="w-full h-3 rounded-full overflow-hidden bg-stone-100 kelimo-progress-track"><div id="package-progress-bar" class="h-full rounded-full transition-all duration-300 kelimo-progress-fill" style="width: 33%; background: rgb(184, 154, 69);"></div><span id="package-progress-percent" class="kelimo-progress-percent">%33</span></div>
-          <div class="w-full h-3 rounded-full overflow-hidden bg-stone-100 kelimo-progress-track"><div id="overall-progress-bar" class="h-full rounded-full transition-all duration-300 kelimo-progress-fill" style="width: 19%; background: rgb(215, 197, 141);"></div><span id="overall-progress-percent" class="kelimo-progress-percent">%19</span></div>
+          <div id="btn-open-batch-picker" role="button" tabindex="0" aria-haspopup="dialog" title="Paket boyutunu seç" class="flex items-center justify-between gap-2 text-xs kelimo-progress-heading kelimo-top-picker-trigger"><span class="font-semibold text-stone-700">Mevcut Paket</span><span class="kelimo-top-picker-caret" aria-hidden="true">▾</span><span id="package-progress-label" class="text-stone-600 tabular-nums">3 / 9</span></div>
+          <div id="btn-open-lesson-picker" role="button" tabindex="0" aria-haspopup="dialog" title="Çalışılacak dersi seç" class="flex items-center justify-between gap-2 text-xs kelimo-progress-heading kelimo-top-picker-trigger"><span class="font-semibold text-stone-700">Tüm Kelimeler</span><span class="kelimo-top-picker-caret" aria-hidden="true">▾</span><span id="overall-progress-label" class="text-stone-600 tabular-nums">36 / 191</span></div>
+          <div id="package-progress-track" class="w-full h-3 rounded-full overflow-hidden bg-stone-100 kelimo-progress-track kelimo-top-picker-track"><div id="package-progress-bar" class="h-full rounded-full transition-all duration-300 kelimo-progress-fill" style="width: 33%; background: rgb(184, 154, 69);"></div><span id="package-progress-percent" class="kelimo-progress-percent">%33</span></div>
+          <div id="overall-progress-track" class="w-full h-3 rounded-full overflow-hidden bg-stone-100 kelimo-progress-track kelimo-top-picker-track"><div id="overall-progress-bar" class="h-full rounded-full transition-all duration-300 kelimo-progress-fill" style="width: 19%; background: rgb(215, 197, 141);"></div><span id="overall-progress-percent" class="kelimo-progress-percent">%19</span></div>
         </div>
         <span id="progress-numbers" class="hidden">0 / 191 öğrenildi · 191 kaldı</span><span id="progress-label" class="hidden">İlerleme</span><div class="hidden"><div id="progress-bar" style="width: 19%;"></div></div>
       </section>
@@ -1137,7 +1137,19 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
     <div class="flex items-center justify-between gap-3"><div><h2 class="text-lg font-bold text-stone-900">Kendi Kelime Listen</h2><p class="text-sm text-stone-500">Kaydettiğin kelimeler burada. Liste bu cihazda otomatik saklanır.</p></div><button id="btn-clear-saved" type="button" class="text-xs text-red-700 border border-red-200 rounded-lg px-3 py-2">Listeyi Temizle</button></div>
     <div id="saved-words-list" class="divide-y divide-stone-100"><p class="py-5 text-sm text-stone-500">Henüz kelime eklemedin. Çalışma kartındaki “Listeme Ekle” düğmesine dokun.</p></div>
   </section>
-  <footer class="pt-2 pb-1 text-center text-[11px] font-medium tracking-wider text-stone-400">Tevhid UI</footer>
+  <div id="tevhid-picker-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="tevhid-picker-title">
+    <div id="tevhid-picker-card">
+      <div class="tevhid-picker-head">
+        <div>
+          <div id="tevhid-picker-title" class="tevhid-picker-title">Seçim</div>
+          <div class="tevhid-picker-sub">tevhid UI</div>
+        </div>
+        <button id="tevhid-picker-close" type="button" class="tevhid-picker-close" aria-label="Kapat">✕</button>
+      </div>
+      <div id="tevhid-picker-list" class="tevhid-picker-list"></div>
+    </div>
+  </div>
+  <footer class="pt-2 pb-1 text-center text-[11px] font-medium tracking-wider text-stone-400">tevhid UI</footer>
   </main>
 
   <!-- Modal for Reset Confirmation (no native confirm()) -->
@@ -1188,30 +1200,13 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
 
           <!-- Lesson Filter & Options -->
           <div class="flex flex-wrap items-center gap-2">
-            <select id="lesson-filter" class="text-xs sm:text-sm border border-stone-300 rounded-lg px-2.5 py-1.5 bg-white text-stone-700 focus:outline-none focus:ring-2 focus:ring-emerald-600">
-              <option value="all">Tüm Dersler (191)</option>
-              <option value="1">1. Ders: Temel Fiiller (28)</option>
-              <option value="2">2. Ders: Sık Geçen Kelimeler (28)</option>
-              <option value="3">3. Ders: Şeddeli Kelimeler (28)</option>
-              <option value="4">4. Ders: Medli Kelimeler (27)</option>
-              <option value="5">5. Ders: Tenvin ve Kavramlar (28)</option>
-              <option value="6">6. Ders: Özel Kelimeler ve İsimler (24)</option>
-              <option value="7">7. Ders: Zamirler ve Lafzatullah (28)</option>
-            </select>
-            <select id="batch-size-select" class="text-xs sm:text-sm border border-stone-300 rounded-lg px-2.5 py-1.5 bg-white text-stone-700 focus:outline-none focus:ring-2 focus:ring-emerald-600" title="Paket boyutu">
-              <option value="7">Paket: 7 Kelime</option>
-              <option value="10">Paket: 10 Kelime</option>
-              <option value="15">Paket: 15 Kelime</option>
-              <option value="20">Paket: 20 Kelime</option>
-              <option value="all">Tümü</option>
-            </select>
             <label class="inline-flex items-center gap-2 text-xs sm:text-sm text-stone-700 cursor-pointer select-none px-2.5 py-1.5 rounded-lg bg-white border border-stone-300">
               <input id="toggle-translit" type="checkbox" class="rounded accent-emerald-700" checked="">
               <span>Okunuş (Transliterasyon)</span>
             </label>
           </div>
         </div>
-        <div class="pt-2 border-t border-stone-100 text-center text-[11px] font-medium tracking-wider text-stone-400">Tevhid UI</div>
+        <div class="pt-2 border-t border-stone-100 text-center text-[11px] font-medium tracking-wider text-stone-400">tevhid UI</div>
         </div>
       </div>
     </details>
@@ -1997,7 +1992,7 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       document.getElementById("overall-progress-percent").textContent = `%${overallPct}`;
       renderKelimoAchievements();
 
-      document.getElementById("batch-size-select").value = state.batchSize;
+      const batchSelEl = document.getElementById("batch-size-select"); if (batchSelEl) batchSelEl.value = state.batchSize;
       const translitCb = document.getElementById("toggle-translit");
       if (translitCb) translitCb.checked = !!state.showTranslit;
       const lessonSel = document.getElementById("lesson-filter");
@@ -2323,7 +2318,7 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       renderAll();
     });
 
-    document.getElementById("lesson-filter").addEventListener("change", (e) => {
+    document.getElementById("lesson-filter")?.addEventListener("change", (e) => {
       state.lessonFilter = e.target.value;
       rebuildQueue(false);
       saveState();
@@ -3607,7 +3602,7 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       renderAll();
     });
 
-    document.getElementById("batch-size-select").addEventListener("change", (e) => {
+    document.getElementById("batch-size-select")?.addEventListener("change", (e) => {
       state.batchSize = e.target.value;
       rebuildQueue(false);
       saveState();
@@ -3941,7 +3936,7 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
             <div style="font-size:11px;font-weight:700;color:#8c6d23;margin-top:4px;">${ayah.ref}</div>
           </div>
           <button id="kelimo-welcome-continue" type="button" style="width:100%;padding:12px 16px;border-radius:13px;background:#c89b2b;color:#ffffff;font-size:14px;font-weight:700;border:none;cursor:pointer;box-shadow:0 4px 12px rgba(200,155,43,.24);">Devam Et →</button>
-          <div style="margin-top:12px;font-size:11px;font-weight:600;letter-spacing:.06em;color:#a8a29e;">Tevhid UI</div>
+          <div style="margin-top:12px;font-size:11px;font-weight:600;letter-spacing:.06em;color:#a8a29e;">tevhid UI</div>
         </div>`;
       document.body.appendChild(overlay);
       const dismiss = () => {
@@ -4044,6 +4039,96 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       });
     }
 
+    
+    (function setupTevhidTopPickers() {
+      const LESSON_OPTIONS = [
+        { value: "all", label: "Tüm Dersler (191)" },
+        { value: "1", label: "1. Ders: Temel Fiiller (28)" },
+        { value: "2", label: "2. Ders: Sık Geçen Kelimeler (28)" },
+        { value: "3", label: "3. Ders: Şeddeli Kelimeler (28)" },
+        { value: "4", label: "4. Ders: Medli Kelimeler (27)" },
+        { value: "5", label: "5. Ders: Tenvin ve Kavramlar (28)" },
+        { value: "6", label: "6. Ders: Özel Kelimeler ve İsimler (24)" },
+        { value: "7", label: "7. Ders: Zamirler ve Lafzatullah (28)" }
+      ];
+      const BATCH_OPTIONS = [
+        { value: "7", label: "Paket: 7 Kelime" },
+        { value: "10", label: "Paket: 10 Kelime" },
+        { value: "15", label: "Paket: 15 Kelime" },
+        { value: "20", label: "Paket: 20 Kelime" },
+        { value: "all", label: "Tümü" }
+      ];
+
+      const modal = document.getElementById("tevhid-picker-modal");
+      const titleEl = document.getElementById("tevhid-picker-title");
+      const listEl = document.getElementById("tevhid-picker-list");
+      const closeBtn = document.getElementById("tevhid-picker-close");
+      if (!modal || !titleEl || !listEl) return;
+
+      function closePicker() {
+        modal.classList.add("hidden");
+        listEl.innerHTML = "";
+      }
+
+      function openPicker(kind) {
+        triggerHaptic("modal");
+        const isLesson = kind === "lesson";
+        titleEl.textContent = isLesson ? "Çalışılacak Ders" : "Paket Boyutu";
+        const opts = isLesson ? LESSON_OPTIONS : BATCH_OPTIONS;
+        const currentVal = String(isLesson ? state.lessonFilter : state.batchSize);
+
+        listEl.innerHTML = "";
+        opts.forEach(opt => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "tevhid-picker-opt" + (opt.value === currentVal ? " is-selected" : "");
+          const lbl = document.createElement("span");
+          lbl.textContent = opt.label;
+          const radio = document.createElement("span");
+          radio.className = "tevhid-picker-radio";
+          radio.setAttribute("aria-hidden", "true");
+          btn.appendChild(lbl);
+          btn.appendChild(radio);
+          btn.addEventListener("click", () => {
+            triggerHaptic("tap");
+            if (isLesson) state.lessonFilter = opt.value;
+            else state.batchSize = opt.value;
+            rebuildQueue(false);
+            saveState();
+            renderAll();
+            closePicker();
+            showToast(opt.label);
+          });
+          listEl.appendChild(btn);
+        });
+        modal.classList.remove("hidden");
+      }
+
+      const bindTrigger = (el, kind) => {
+        if (!el) return;
+        el.addEventListener("click", () => openPicker(kind));
+        el.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openPicker(kind);
+          }
+        });
+      };
+
+      bindTrigger(document.getElementById("btn-open-batch-picker"), "batch");
+      bindTrigger(document.getElementById("package-progress-track"), "batch");
+      bindTrigger(document.getElementById("btn-open-lesson-picker"), "lesson");
+      bindTrigger(document.getElementById("overall-progress-track"), "lesson");
+
+      if (closeBtn) closeBtn.addEventListener("click", closePicker);
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) closePicker();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !modal.classList.contains("hidden")) closePicker();
+      });
+    })();
+
     document.getElementById("btn-header-share")?.addEventListener("click", openShareOrDownloadModal);
     document.getElementById("btn-export-html")?.addEventListener("click", openShareOrDownloadModal);
 
@@ -4062,7 +4147,7 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
           <svg viewBox="0 0 64 64" width="96" height="96" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="64" height="64" rx="17" fill="#ffffff"/><path d="M32 4.5 L35.2 8.8 L32 13.1 L28.8 8.8 Z M32 6.4 L30.3 8.8 L32 11.2 L33.7 8.8 Z" fill="#8d7433" fill-rule="evenodd"/><circle cx="32" cy="8.8" r="0.75" fill="#8d7433"/><path d="M32 14.3 L33.8 15.4 Q33.5 17.5 32 19.0 Q30.5 17.5 30.2 15.4 Z" fill="#8d7433"/><path d="M30.3 18.0 L24.6 23.6 Q22.6 25.6 22.6 28.4 L22.6 59.2 L27.0 56.5 Q29.8 54.6 29.8 51.8 L29.8 51.4 L27.8 51.4 L27.8 52.2 Q27.0 53.6 24.8 55.0 L24.8 28.2 Q24.8 26.2 26.2 24.7 L30.3 20.6 Z" fill="#b59636"/><path d="M30.3 25.0 L30.3 52.0 L27.8 52.0 L27.8 27.5 Z" fill="#d0b45b"/><path d="M33.7 18.0 L39.4 23.6 Q41.4 25.6 41.4 28.4 L41.4 59.2 L37.0 56.5 Q34.2 54.6 34.2 51.8 L34.2 51.4 L36.2 51.4 L36.2 52.2 Q37.0 53.6 39.2 55.0 L39.2 28.2 Q39.2 26.2 37.8 24.7 L33.7 20.6 Z" fill="#b59636"/><path d="M33.7 25.0 L33.7 52.0 L36.2 52.0 L36.2 27.5 Z" fill="#d0b45b"/></svg>
           <div style="font-size:24px;font-weight:800;color:#1c1917;letter-spacing:.02em;margin-top:4px;">Kalimāt</div>
           <div style="font-size:13.5px;font-weight:500;color:#8d7433;max-width:300px;line-height:1.45;">İslam’ı Anlamak, Hayatı Anlamaktır.</div>
-          <div style="margin-top:8px;font-size:11.5px;font-weight:600;letter-spacing:.08em;color:#a8a29e;">Tevhid UI</div>
+          <div style="margin-top:8px;font-size:11.5px;font-weight:600;letter-spacing:.08em;color:#a8a29e;">tevhid UI</div>
         </div>`;
       document.body.appendChild(splash);
       let done = false;
@@ -4157,7 +4242,7 @@ body.kelimo-voice-modal-open #kelimo-voice-backdrop { display:block; }
   box-shadow:0 24px 60px rgba(0,0,0,.28) !important;
 }
 #card-back.kelimo-voice-panel-ok { background:#edf7eb !important; border:2px solid #86efac !important; }
-#card-back.kelimo-voice-panel-bad { background:#fef2f2 !important; border:2px solid #fca5a5 !important; }
+#card-back.kelimo-voice-panel-bad { background:#fee2e2 !important; border:2px solid #ef4444 !important; }
 #btn-voice-next { display:none; position:absolute; top:26px; right:12px; z-index:4; align-items:center; gap:4px; padding:4px 10px; border-radius:999px; font-size:11.5px; font-weight:700; line-height:1.2; background:rgba(22,163,74,.12); border:1px solid rgba(22,163,74,.32); color:#166534; cursor:pointer; transition:background .15s ease, transform .12s ease; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 #btn-voice-next:hover { background:rgba(22,163,74,.20); }
 #btn-voice-next:active { transform:scale(.96); }
@@ -4166,11 +4251,11 @@ body.kelimo-voice-modal-open #kelimo-voice-backdrop { display:block; }
 #card-back.kelimo-voice-panel-ok #meaning-audio-trigger, #card-back.kelimo-voice-panel-bad #meaning-audio-trigger { background:transparent !important; border-color:transparent !important; box-shadow:none !important; padding-top:4px !important; }
 #voice-result-banner { position:relative !important; overflow:hidden !important; border-radius:12px !important; padding:0 !important; text-align:center !important; font-size:13.5px !important; line-height:1.45 !important; user-select:none !important; -webkit-user-select:none !important; -webkit-touch-callout:none !important; }
 #voice-result-banner.kelimo-voice-result-ok { background:transparent !important; border:none !important; color:#166534 !important; }
-#voice-result-banner.kelimo-voice-result-bad { background:transparent !important; border:none !important; color:#991b1b !important; }
+#voice-result-banner.kelimo-voice-result-bad { background:transparent !important; border:none !important; color:#7f1d1d !important; }
 #voice-result-banner .kelimo-vr-progress-track { width:100% !important; height:5px !important; border-radius:999px !important; overflow:hidden !important; margin-bottom:10px !important; background:rgba(0,0,0,.10) !important; }
 #voice-result-banner.kelimo-voice-result-ok .kelimo-vr-progress-track { background:rgba(22,101,52,.16) !important; }
 #voice-result-banner.kelimo-voice-result-ok .kelimo-vr-progress-fill { background:#16a34a !important; }
-#voice-result-banner.kelimo-voice-result-bad .kelimo-vr-progress-track { background:rgba(153,27,27,.16) !important; }
+#voice-result-banner.kelimo-voice-result-bad .kelimo-vr-progress-track { background:rgba(185,28,28,.20) !important; }
 #voice-result-banner.kelimo-voice-result-bad .kelimo-vr-progress-fill { background:#dc2626 !important; }
 #voice-result-banner .kelimo-vr-progress-fill { width:0%; height:100% !important; border-radius:999px !important; transition:none !important; will-change:width; }
 #voice-result-banner .kelimo-vr-title { font-weight:800 !important; font-size:15px !important; margin-bottom:3px !important; }
@@ -4178,6 +4263,30 @@ body.kelimo-voice-modal-open #kelimo-voice-backdrop { display:block; }
 #flashcard-container.kelimo-hold-reading, #flashcard-container.kelimo-hold-reading * { user-select:none !important; -webkit-user-select:none !important; -webkit-touch-callout:none !important; }
 
 html, body { touch-action: manipulation; -ms-touch-action: manipulation; }
+
+.kelimo-top-picker-trigger { cursor:pointer !important; border-radius:10px; padding:2px 6px; transition:background .15s ease, transform .12s ease; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+.kelimo-top-picker-trigger:hover { background:rgba(184,154,69,.10); }
+.kelimo-top-picker-trigger:active { transform:scale(.98); }
+.kelimo-top-picker-caret { font-size:11px; color:#8d7433; opacity:.8; margin-left:-4px; }
+.kelimo-progress-track.kelimo-top-picker-track { cursor:pointer !important; transition:filter .15s ease, transform .12s ease; touch-action:manipulation; }
+.kelimo-progress-track.kelimo-top-picker-track:hover { filter:brightness(.97); }
+.kelimo-progress-track.kelimo-top-picker-track:active { transform:scale(.99); }
+#tevhid-picker-modal { position:fixed; inset:0; z-index:99996; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(28,25,23,.48); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); }
+#tevhid-picker-modal.hidden { display:none !important; }
+#tevhid-picker-card { width:100%; max-width:420px; max-height:calc(100dvh - 32px); display:flex; flex-direction:column; background:#ffffff; border:1px solid #e6e0d4; border-radius:22px; box-shadow:0 24px 60px rgba(0,0,0,.22); overflow:hidden; }
+.tevhid-picker-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 18px 13px; border-bottom:1px solid #efebe2; background:#faf8f4; }
+.tevhid-picker-title { font-size:15.5px; font-weight:800; color:#1c1917; line-height:1.25; }
+.tevhid-picker-sub { font-size:11px; font-weight:600; color:#8d7433; letter-spacing:.03em; margin-top:2px; }
+.tevhid-picker-close { width:32px; height:32px; border-radius:10px; border:1px solid #e6e0d4; background:#ffffff; color:#57534e; font-size:14px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
+.tevhid-picker-close:hover { background:#f5f2eb; }
+.tevhid-picker-list { padding:12px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; }
+.tevhid-picker-opt { width:100%; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 14px; border-radius:14px; border:1px solid #ece7dc; background:#faf8f4; color:#1c1917; font-size:13.5px; font-weight:600; text-align:left; cursor:pointer; transition:background .15s ease, border-color .15s ease, transform .1s ease; touch-action:manipulation; }
+.tevhid-picker-opt:hover { background:#f4efe4; border-color:#dfd6c3; }
+.tevhid-picker-opt:active { transform:scale(.99); }
+.tevhid-picker-opt.is-selected { background:#edf7eb; border:1.5px solid #16a34a; color:#064e3b; font-weight:700; }
+.tevhid-picker-radio { width:20px; height:20px; flex:0 0 20px; border-radius:999px; border:2px solid #d6d3d1; background:#ffffff; display:inline-flex; align-items:center; justify-content:center; }
+.tevhid-picker-opt.is-selected .tevhid-picker-radio { border-color:#16a34a; background:#16a34a; }
+.tevhid-picker-opt.is-selected .tevhid-picker-radio::after { content:""; width:7px; height:7px; border-radius:999px; background:#ffffff; }
 </style>
 
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{});}</script>
