@@ -1065,6 +1065,7 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
         </div>
 
         <!-- Back of Card (Hidden until revealed) -->
+        <div id="kelimo-voice-backdrop" aria-hidden="true"></div>
         <div id="card-back" class="hidden fade-in border-t border-stone-200 pt-5 space-y-4">
           <div id="voice-result-banner" class="hidden" aria-live="polite"></div>
           <button id="btn-voice-next" type="button" aria-label="Sonraki kelimeye geç">İleri →</button>
@@ -2126,7 +2127,8 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
         const cbEl = document.getElementById("card-back");
         if (cbEl) cbEl.classList.remove("kelimo-voice-panel-ok", "kelimo-voice-panel-bad");
         const fcEl = document.getElementById("flashcard-container");
-        if (fcEl) fcEl.classList.remove("kelimo-hold-reading", "kelimo-voice-focus");
+        if (fcEl) fcEl.classList.remove("kelimo-hold-reading");
+        if (document.body) document.body.classList.remove("kelimo-voice-modal-open");
         const micPrompt = document.getElementById("mic-permission-prompt");
         if (micPrompt) micPrompt.classList.add("hidden");
       }
@@ -3039,7 +3041,8 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       voiceAutoGradeAudioEnded = false;
       voiceTranscript = "";
       const cardEl = document.getElementById("flashcard-container");
-      if (cardEl) cardEl.classList.remove("kelimo-hold-reading", "kelimo-voice-focus");
+      if (cardEl) cardEl.classList.remove("kelimo-hold-reading");
+      if (document.body) document.body.classList.remove("kelimo-voice-modal-open");
       const cardBackEl = document.getElementById("card-back");
       if (cardBackEl) cardBackEl.classList.remove("kelimo-voice-panel-ok", "kelimo-voice-panel-bad");
       const fbEl = document.getElementById("voice-answer-feedback");
@@ -3237,7 +3240,8 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       }
 
       const cardContainerEl = document.getElementById("flashcard-container");
-      if (cardContainerEl) cardContainerEl.classList.add("kelimo-hold-reading", "kelimo-voice-focus");
+      if (cardContainerEl) cardContainerEl.classList.add("kelimo-hold-reading");
+      if (document.body) document.body.classList.add("kelimo-voice-modal-open");
 
       voiceAutoGradeTotalMs = isCorrect ? 1400 : 2600;
       if (voiceAutoGradeTrackedAudio && isFinite(voiceAutoGradeTrackedAudio.duration) && voiceAutoGradeTrackedAudio.duration > 0) {
@@ -3464,6 +3468,12 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       cardEl.addEventListener("pointerdown", pauseHold);
       cardEl.addEventListener("touchstart", pauseHold, { passive: true });
       cardEl.addEventListener("mousedown", pauseHold);
+      const backdropEl = document.getElementById("kelimo-voice-backdrop");
+      if (backdropEl) {
+        backdropEl.addEventListener("pointerdown", pauseHold);
+        backdropEl.addEventListener("touchstart", pauseHold, { passive: true });
+        backdropEl.addEventListener("mousedown", pauseHold);
+      }
       cardEl.addEventListener("contextmenu", (e) => {
         if (voiceAutoGradingPending) e.preventDefault();
       });
@@ -4067,13 +4077,22 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
 #grade-row #btn-know:hover { background:#1d7d39 !important; }
 #grade-row #btn-practice:hover { background:#bd2929 !important; }
 
-#card-back.kelimo-voice-panel-ok, #batch-completed-container { background:#edf7eb !important; border:2px solid #86efac !important; border-radius:16px !important; padding:20px 16px !important; margin-top:4px !important; }
-#card-back.kelimo-voice-panel-ok { position:relative !important; padding:14px !important; }
+#batch-completed-container { background:#edf7eb !important; border:2px solid #86efac !important; border-radius:16px !important; padding:20px 16px !important; margin-top:4px !important; }
+#kelimo-voice-backdrop { display:none; position:fixed; inset:0; z-index:99980; background:rgba(28,25,23,.52); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); }
+body.kelimo-voice-modal-open #kelimo-voice-backdrop { display:block; }
+#card-back.kelimo-voice-panel-ok, #card-back.kelimo-voice-panel-bad {
+  position:fixed !important; top:12px !important; left:50% !important; transform:translateX(-50%) !important;
+  width:calc(100vw - 24px) !important; max-width:560px !important; max-height:calc(100dvh - 24px) !important;
+  overflow-y:auto !important; z-index:99985 !important; margin:0 !important;
+  border-radius:18px !important; padding:14px 14px 16px !important;
+  box-shadow:0 24px 60px rgba(0,0,0,.28) !important;
+}
+#card-back.kelimo-voice-panel-ok { background:#edf7eb !important; border:2px solid #86efac !important; }
+#card-back.kelimo-voice-panel-bad { background:#fef2f2 !important; border:2px solid #fca5a5 !important; }
 #btn-voice-next { display:none; position:absolute; top:26px; right:12px; z-index:4; align-items:center; gap:4px; padding:4px 10px; border-radius:999px; font-size:11.5px; font-weight:700; line-height:1.2; background:rgba(22,163,74,.12); border:1px solid rgba(22,163,74,.32); color:#166534; cursor:pointer; transition:background .15s ease, transform .12s ease; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 #btn-voice-next:hover { background:rgba(22,163,74,.20); }
 #btn-voice-next:active { transform:scale(.96); }
 #card-back.kelimo-voice-panel-ok #btn-voice-next { display:inline-flex; }
-#card-back.kelimo-voice-panel-bad { background:#fef2f2 !important; border:2px solid #fca5a5 !important; border-radius:16px !important; padding:14px !important; margin-top:4px !important; }
 #card-back.kelimo-voice-panel-ok #grade-row, #card-back.kelimo-voice-panel-bad #grade-row { display:none !important; }
 #card-back.kelimo-voice-panel-ok #meaning-audio-trigger, #card-back.kelimo-voice-panel-bad #meaning-audio-trigger { background:transparent !important; border-color:transparent !important; box-shadow:none !important; padding-top:4px !important; }
 #voice-result-banner { position:relative !important; overflow:hidden !important; border-radius:12px !important; padding:0 !important; text-align:center !important; font-size:13.5px !important; line-height:1.45 !important; user-select:none !important; -webkit-user-select:none !important; -webkit-touch-callout:none !important; }
@@ -4088,11 +4107,6 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
 #voice-result-banner .kelimo-vr-title { font-weight:800 !important; font-size:15px !important; margin-bottom:3px !important; }
 #voice-result-banner .kelimo-vr-detail { font-size:13.5px !important; font-weight:600 !important; }
 #flashcard-container.kelimo-hold-reading, #flashcard-container.kelimo-hold-reading * { user-select:none !important; -webkit-user-select:none !important; -webkit-touch-callout:none !important; }
-#flashcard-container.kelimo-voice-focus { padding:0 !important; border:none !important; background:transparent !important; box-shadow:none !important; }
-#flashcard-container.kelimo-voice-focus #card-top-bar,
-#flashcard-container.kelimo-voice-focus #card-front-area,
-#flashcard-container.kelimo-voice-focus #reveal-wrapper { display:none !important; }
-#flashcard-container.kelimo-voice-focus #card-back { margin-top:0 !important; }
 
 html, body { touch-action: manipulation; -ms-touch-action: manipulation; }
 </style>
