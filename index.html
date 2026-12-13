@@ -972,6 +972,12 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
         <button id="voice-master-toggle" type="button" class="bg-emerald-600 border border-white/25 text-white font-semibold px-3 py-1.5 rounded-full transition" aria-pressed="true" title="Yapay zeka sesli okumayı aç veya kapat">🔊 Ses: Açık</button>
         <button id="btn-header-share" type="button" class="bg-white/10 border border-white/25 text-white font-semibold px-3 py-1.5 rounded-full transition" title="Uygulamayı paylaş (Temiz HTML)"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;display:inline-block;vertical-align:middle;margin-right:5px;"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>Paylaş</button>
       </div>
+      <div id="tevhid-mode-bar">
+        <div id="tevhid-mode-switch" role="group" aria-label="Görünüm modu">
+          <button type="button" class="tevhid-mode-btn is-active" data-mode="normal" aria-pressed="true">Normal Mod</button>
+          <button type="button" class="tevhid-mode-btn" data-mode="cocuk" aria-pressed="false">Çocuk Modu</button>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -1148,7 +1154,7 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       <div id="tevhid-picker-list" class="tevhid-picker-list"></div>
     </div>
   </div>
-  <footer class="pt-2 pb-1 text-center text-[11px] font-medium tracking-wider text-stone-400">tevhid UI</footer>
+  <footer id="kelimo-app-footer" class="pt-2 pb-1 text-center text-[11px] font-medium tracking-wider text-stone-400">tevhid UI</footer>
   </main>
 
   <!-- Modal for Reset Confirmation (no native confirm()) -->
@@ -3934,7 +3940,7 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
             <div style="font-size:11px;font-weight:700;color:#8c6d23;margin-top:4px;">${ayah.ref}</div>
           </div>
           <button id="kelimo-welcome-continue" type="button" style="width:100%;padding:12px 16px;border-radius:13px;background:#c89b2b;color:#ffffff;font-size:14px;font-weight:700;border:none;cursor:pointer;box-shadow:0 4px 12px rgba(200,155,43,.24);">Devam Et →</button>
-          <div style="margin-top:12px;font-size:11px;font-weight:600;letter-spacing:.06em;color:#a8a29e;">tevhid UI</div>
+          <div id="kelimo-welcome-ui-label" style="margin-top:12px;font-size:11px;font-weight:600;letter-spacing:.06em;color:#a8a29e;">${getUiBrandName()}</div>
         </div>`;
       document.body.appendChild(overlay);
       requestAnimationFrame(() => { requestAnimationFrame(() => { overlay.style.opacity = "1"; }); });
@@ -4137,17 +4143,103 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
     renderAll();
     // Persist a normalized snapshot after startup without changing the restored position.
     saveState();
+        const KELIMO_UI_MODE_KEY = "kelimo_ui_mode_v1";
+    function getSavedUiMode() {
+      try {
+        const v = localStorage.getItem(KELIMO_UI_MODE_KEY);
+        return (v === "cocuk" || v === "normal") ? v : null;
+      } catch (e) { return null; }
+    }
+    function getActiveUiMode() {
+      return getSavedUiMode() || "normal";
+    }
+    function getUiBrandName() {
+      return getActiveUiMode() === "cocuk" ? "tevhid çocuk UI" : "tevhid UI";
+    }
+    function applyUiMode(mode, persist = true) {
+      const isCocuk = mode === "cocuk";
+      if (persist) {
+        try { localStorage.setItem(KELIMO_UI_MODE_KEY, isCocuk ? "cocuk" : "normal"); } catch (e) {}
+      }
+      if (document.body) document.body.classList.toggle("tevhid-cocuk-mode", isCocuk);
+      document.querySelectorAll(".tevhid-mode-btn").forEach(btn => {
+        const active = btn.getAttribute("data-mode") === (isCocuk ? "cocuk" : "normal");
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      });
+      const brand = isCocuk ? "tevhid çocuk UI" : "tevhid UI";
+      const footerEl = document.getElementById("kelimo-app-footer");
+      if (footerEl) footerEl.textContent = brand;
+      const welcomeUiEl = document.getElementById("kelimo-welcome-ui-label");
+      if (welcomeUiEl) welcomeUiEl.textContent = brand;
+      const splashUiEl = document.getElementById("kelimo-splash-ui-label");
+      if (splashUiEl) splashUiEl.textContent = brand;
+    }
+
+    document.querySelectorAll(".tevhid-mode-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        triggerHaptic("tap");
+        const m = btn.getAttribute("data-mode") === "cocuk" ? "cocuk" : "normal";
+        applyUiMode(m, true);
+        showToast(m === "cocuk" ? "Çocuk Modu (tevhid çocuk UI)" : "Normal Mod (tevhid UI)");
+      });
+    });
+    applyUiMode(getActiveUiMode(), false);
+
+    function showFirstTimeModeSelector(onSelected) {
+      const modal = document.createElement("div");
+      modal.id = "tevhid-first-mode-modal";
+      modal.innerHTML = `
+        <div id="tevhid-first-mode-card">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:14px;">
+            <svg viewBox="0 0 64 64" width="44" height="44" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="64" height="64" rx="17" fill="#ffffff"/><path d="M32 4.5 L35.2 8.8 L32 13.1 L28.8 8.8 Z M32 6.4 L30.3 8.8 L32 11.2 L33.7 8.8 Z" fill="#8d7433" fill-rule="evenodd"/><circle cx="32" cy="8.8" r="0.75" fill="#8d7433"/><path d="M32 14.3 L33.8 15.4 Q33.5 17.5 32 19.0 Q30.5 17.5 30.2 15.4 Z" fill="#8d7433"/><path d="M30.3 18.0 L24.6 23.6 Q22.6 25.6 22.6 28.4 L22.6 59.2 L27.0 56.5 Q29.8 54.6 29.8 51.8 L29.8 51.4 L27.8 51.4 L27.8 52.2 Q27.0 53.6 24.8 55.0 L24.8 28.2 Q24.8 26.2 26.2 24.7 L30.3 20.6 Z" fill="#b59636"/><path d="M30.3 25.0 L30.3 52.0 L27.8 52.0 L27.8 27.5 Z" fill="#d0b45b"/><path d="M33.7 18.0 L39.4 23.6 Q41.4 25.6 41.4 28.4 L41.4 59.2 L37.0 56.5 Q34.2 54.6 34.2 51.8 L34.2 51.4 L36.2 51.4 L36.2 52.2 Q37.0 53.6 39.2 55.0 L39.2 28.2 Q39.2 26.2 37.8 24.7 L33.7 20.6 Z" fill="#b59636"/><path d="M33.7 25.0 L33.7 52.0 L36.2 52.0 L36.2 27.5 Z" fill="#d0b45b"/></svg>
+            <h2 style="font-size:20px;font-weight:800;color:#1c1917;margin:0;">Hangi görünümü tercih edersin?</h2>
+            <p style="font-size:12.5px;color:#78716c;margin:0;">İstediğin zaman üstteki anahtardan değiştirebilirsin.</p>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <button type="button" data-pick="normal" class="tevhid-mode-choice-btn tevhid-mode-choice-normal">
+              <span style="font-size:24px;line-height:1;">📖</span>
+              <div>
+                <div style="font-size:15px;font-weight:800;">Normal Mod</div>
+                <div style="font-size:12px;opacity:.78;">Sade krem ve altın tasarım · tevhid UI</div>
+              </div>
+            </button>
+            <button type="button" data-pick="cocuk" class="tevhid-mode-choice-btn tevhid-mode-choice-cocuk">
+              <span style="font-size:24px;line-height:1;">🌟</span>
+              <div>
+                <div style="font-size:15px;font-weight:800;">Çocuk Modu</div>
+                <div style="font-size:12px;opacity:.85;">Renkli sıcak atmosfer · tevhid çocuk UI</div>
+              </div>
+            </button>
+          </div>
+        </div>`;
+      document.body.appendChild(modal);
+      requestAnimationFrame(() => { requestAnimationFrame(() => modal.classList.add("is-visible")); });
+      modal.querySelectorAll("[data-pick]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          triggerHaptic("tap");
+          const picked = btn.getAttribute("data-pick") === "cocuk" ? "cocuk" : "normal";
+          applyUiMode(picked, true);
+          modal.classList.remove("is-visible");
+          setTimeout(() => {
+            modal.remove();
+            if (typeof onSelected === "function") onSelected();
+          }, 360);
+        });
+      });
+    }
+
     (function showAnimatedLaunchSplash() {
       const splash = document.createElement("div");
       splash.id = "kelimo-launch-splash";
-      splash.style.cssText = "position:fixed;inset:0;z-index:99999;background:#ffffff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;opacity:1;transition:opacity .42s ease;cursor:pointer;";
+      splash.style.cssText = "position:fixed;inset:0;z-index:99999;background:#ffffff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;opacity:1;transition:opacity 1.0s cubic-bezier(0.4,0,0.2,1);cursor:pointer;";
       splash.innerHTML = `
-        <div style="display:flex;flex-direction:column;align-items:center;gap:10px;">
-          <div style="transform:scale(1);transition:transform .45s ease;"><svg viewBox="0 0 64 64" width="104" height="104" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="64" height="64" rx="17" fill="#ffffff"/><path d="M32 4.5 L35.2 8.8 L32 13.1 L28.8 8.8 Z M32 6.4 L30.3 8.8 L32 11.2 L33.7 8.8 Z" fill="#8d7433" fill-rule="evenodd"/><circle cx="32" cy="8.8" r="0.75" fill="#8d7433"/><path d="M32 14.3 L33.8 15.4 Q33.5 17.5 32 19.0 Q30.5 17.5 30.2 15.4 Z" fill="#8d7433"/><path d="M30.3 18.0 L24.6 23.6 Q22.6 25.6 22.6 28.4 L22.6 59.2 L27.0 56.5 Q29.8 54.6 29.8 51.8 L29.8 51.4 L27.8 51.4 L27.8 52.2 Q27.0 53.6 24.8 55.0 L24.8 28.2 Q24.8 26.2 26.2 24.7 L30.3 20.6 Z" fill="#b59636"/><path d="M30.3 25.0 L30.3 52.0 L27.8 52.0 L27.8 27.5 Z" fill="#d0b45b"/><path d="M33.7 18.0 L39.4 23.6 Q41.4 25.6 41.4 28.4 L41.4 59.2 L37.0 56.5 Q34.2 54.6 34.2 51.8 L34.2 51.4 L36.2 51.4 L36.2 52.2 Q37.0 53.6 39.2 55.0 L39.2 28.2 Q39.2 26.2 37.8 24.7 L33.7 20.6 Z" fill="#b59636"/><path d="M33.7 25.0 L33.7 52.0 L36.2 52.0 L36.2 27.5 Z" fill="#d0b45b"/></svg></div>
-          <div id="kelimo-splash-texts" style="display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0;transform:translateY(10px);transition:opacity .52s ease, transform .52s ease;">
-            <div style="font-size:24px;font-weight:800;color:#1c1917;letter-spacing:.02em;margin-top:2px;">Kalimāt</div>
-            <div style="font-size:13.5px;font-weight:500;color:#8d7433;max-width:300px;line-height:1.45;">İslam’ı Anlamak, Hayatı Anlamaktır.</div>
-            <div style="margin-top:6px;font-size:11.5px;font-weight:600;letter-spacing:.08em;color:#a8a29e;">tevhid UI</div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:16px;">
+          <div><svg viewBox="0 0 64 64" style="width:clamp(160px,42vw,192px);height:clamp(160px,42vw,192px);display:block;" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="64" height="64" rx="17" fill="#ffffff"/><path d="M32 4.5 L35.2 8.8 L32 13.1 L28.8 8.8 Z M32 6.4 L30.3 8.8 L32 11.2 L33.7 8.8 Z" fill="#8d7433" fill-rule="evenodd"/><circle cx="32" cy="8.8" r="0.75" fill="#8d7433"/><path d="M32 14.3 L33.8 15.4 Q33.5 17.5 32 19.0 Q30.5 17.5 30.2 15.4 Z" fill="#8d7433"/><path d="M30.3 18.0 L24.6 23.6 Q22.6 25.6 22.6 28.4 L22.6 59.2 L27.0 56.5 Q29.8 54.6 29.8 51.8 L29.8 51.4 L27.8 51.4 L27.8 52.2 Q27.0 53.6 24.8 55.0 L24.8 28.2 Q24.8 26.2 26.2 24.7 L30.3 20.6 Z" fill="#b59636"/><path d="M30.3 25.0 L30.3 52.0 L27.8 52.0 L27.8 27.5 Z" fill="#d0b45b"/><path d="M33.7 18.0 L39.4 23.6 Q41.4 25.6 41.4 28.4 L41.4 59.2 L37.0 56.5 Q34.2 54.6 34.2 51.8 L34.2 51.4 L36.2 51.4 L36.2 52.2 Q37.0 53.6 39.2 55.0 L39.2 28.2 Q39.2 26.2 37.8 24.7 L33.7 20.6 Z" fill="#b59636"/><path d="M33.7 25.0 L33.7 52.0 L36.2 52.0 L36.2 27.5 Z" fill="#d0b45b"/></svg></div>
+          <div id="kelimo-splash-texts" style="display:flex;flex-direction:column;align-items:center;gap:11px;opacity:0;transform:translateY(16px);transition:opacity 1.45s cubic-bezier(0.22,1,0.36,1), transform 1.45s cubic-bezier(0.22,1,0.36,1);">
+            <div style="font-size:32px;font-weight:800;color:#1c1917;letter-spacing:.02em;">Kalimāt</div>
+            <div style="font-size:16.5px;font-weight:500;color:#8d7433;max-width:360px;line-height:1.45;">İslam’ı Anlamak, Hayatı Anlamaktır.</div>
+            <div id="kelimo-splash-ui-label" style="margin-top:6px;font-size:13.5px;font-weight:600;letter-spacing:.08em;color:#a8a29e;">${getUiBrandName()}</div>
           </div>
         </div>`;
       document.body.appendChild(splash);
@@ -4158,19 +4250,23 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
           textsEl.style.opacity = "1";
           textsEl.style.transform = "translateY(0)";
         }
-      }, 220);
+      }, 600);
 
       let finished = false;
       const transitionToOverview = () => {
         if (finished) return;
         finished = true;
-        showWelcomeMotivationOverlay();
+        const proceed = () => {
+          if (!getSavedUiMode()) showFirstTimeModeSelector(() => showWelcomeMotivationOverlay());
+          else showWelcomeMotivationOverlay();
+        };
+        proceed();
         splash.style.opacity = "0";
         splash.style.pointerEvents = "none";
-        setTimeout(() => { splash.remove(); }, 440);
+        setTimeout(() => { splash.remove(); }, 1040);
       };
       splash.addEventListener("click", transitionToOverview);
-      setTimeout(transitionToOverview, 2100);
+      setTimeout(transitionToOverview, 4000);
     })();
     tryPlayBismillahOnOpen();
 
@@ -4296,6 +4392,107 @@ html, body { touch-action: manipulation; -ms-touch-action: manipulation; }
 .tevhid-picker-radio { width:20px; height:20px; flex:0 0 20px; border-radius:999px; border:2px solid #d6d3d1; background:#ffffff; display:inline-flex; align-items:center; justify-content:center; }
 .tevhid-picker-opt.is-selected .tevhid-picker-radio { border-color:#16a34a; background:#16a34a; }
 .tevhid-picker-opt.is-selected .tevhid-picker-radio::after { content:""; width:7px; height:7px; border-radius:999px; background:#ffffff; }
+
+/* Mode Switcher Pill (Normal / Çocuk Modu) */
+#tevhid-mode-bar { display:flex; justify-content:center; width:100%; margin-top:8px; }
+#tevhid-mode-switch { display:inline-flex; align-items:center; gap:4px; padding:3px; border-radius:999px; background:#f5f2eb; border:1px solid #e4ddd0; box-shadow:inset 0 1px 2px rgba(0,0,0,.04); }
+.tevhid-mode-btn { border:none; background:transparent; color:#57534e; font-size:11.5px; font-weight:700; padding:5px 13px; border-radius:999px; cursor:pointer; transition:all .22s ease; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+.tevhid-mode-btn.is-active[data-mode="normal"] { background:#ffffff; color:#064e3b; box-shadow:0 1px 4px rgba(0,0,0,.10); }
+.tevhid-mode-btn.is-active[data-mode="cocuk"] { background:linear-gradient(135deg,#f97316,#ea580c); color:#ffffff; box-shadow:0 2px 8px rgba(234,88,12,.32); }
+
+/* First-time Mode Choice Modal */
+#tevhid-first-mode-modal { position:fixed; inset:0; z-index:99995; display:flex; align-items:center; justify-content:center; padding:18px; background:rgba(28,25,23,.52); backdrop-filter:blur(5px); -webkit-backdrop-filter:blur(5px); opacity:0; transition:opacity .45s ease; }
+#tevhid-first-mode-modal.is-visible { opacity:1; }
+#tevhid-first-mode-card { width:100%; max-width:420px; background:#ffffff; border:1px solid #e6e0d4; border-radius:24px; padding:22px 18px 18px; box-shadow:0 24px 60px rgba(0,0,0,.24); text-align:center; }
+.tevhid-mode-choice-btn { width:100%; display:flex; align-items:center; gap:12px; padding:13px 14px; border-radius:16px; text-align:left; cursor:pointer; transition:transform .12s ease, box-shadow .18s ease; touch-action:manipulation; }
+.tevhid-mode-choice-btn:active { transform:scale(.98); }
+.tevhid-mode-choice-normal { background:#faf8f4; border:1.5px solid #dfd6c3; color:#1c1917; }
+.tevhid-mode-choice-cocuk { background:linear-gradient(135deg,#fff7ed,#ffedd5); border:1.5px solid #fb923c; color:#7c2d12; }
+
+/* tevhid çocuk UI Theme (inspired by Tevhid Çocuk: warm sky-peach gradient, playful rounded cream cards, orange & terracotta accents) */
+body.tevhid-cocuk-mode {
+  background:
+    radial-gradient(circle at 14% 12%, rgba(255,255,255,.65) 0%, transparent 32%),
+    radial-gradient(circle at 86% 18%, rgba(254,215,170,.55) 0%, transparent 36%),
+    radial-gradient(circle at 75% 84%, rgba(186,230,253,.45) 0%, transparent 40%),
+    linear-gradient(170deg, #cbe7f8 0%, #f6e7d8 45%, #f6caa4 100%) fixed !important;
+  color: #431407 !important;
+}
+body.tevhid-cocuk-mode #kelimo-main-header {
+  background: rgba(255, 251, 245, .86) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  border-bottom: 1.5px solid #fed7aa !important;
+}
+body.tevhid-cocuk-mode #kelimo-brand-center h1 { color: #7c2d12 !important; }
+body.tevhid-cocuk-mode #kelimo-brand-center p { color: #c2410c !important; }
+body.tevhid-cocuk-mode #app-logo-secret-trigger {
+  border-color: #fdba74 !important;
+  box-shadow: 0 3px 10px rgba(234,88,12,.14) !important;
+}
+body.tevhid-cocuk-mode #tevhid-mode-switch {
+  background: rgba(255,237,213,.9) !important;
+  border-color: #fdba74 !important;
+}
+body.tevhid-cocuk-mode #voice-master-toggle {
+  background: linear-gradient(135deg,#f97316,#ea580c) !important;
+  border-color: #ea580c !important;
+  color: #ffffff !important;
+}
+body.tevhid-cocuk-mode #btn-header-share {
+  background: #fff7ed !important;
+  border-color: #fdba74 !important;
+  color: #9a3412 !important;
+}
+body.tevhid-cocuk-mode #progress-overview,
+body.tevhid-cocuk-mode #flashcard-container,
+body.tevhid-cocuk-mode #kelimo-achievements,
+body.tevhid-cocuk-mode #kelimo-main-menu,
+body.tevhid-cocuk-mode .bg-white.rounded-2xl {
+  background: rgba(255, 251, 245, .94) !important;
+  border: 1.5px solid #f5cfa6 !important;
+  border-radius: 22px !important;
+  box-shadow: 0 10px 26px rgba(180, 95, 35, .10) !important;
+}
+body.tevhid-cocuk-mode .kelimo-top-picker-trigger {
+  background: #fff7ed !important;
+  border-color: #fdba74 !important;
+}
+body.tevhid-cocuk-mode .kelimo-top-picker-caret { color: #ea580c !important; }
+body.tevhid-cocuk-mode .kelimo-progress-fill,
+body.tevhid-cocuk-mode #package-progress-bar,
+body.tevhid-cocuk-mode #overall-progress-bar {
+  background: linear-gradient(90deg, #fb923c, #ea580c) !important;
+}
+body.tevhid-cocuk-mode #btn-reveal,
+body.tevhid-cocuk-mode #btn-next-batch {
+  background: linear-gradient(135deg, #f97316, #ea580c) !important;
+  border: none !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 16px rgba(234, 88, 12, .26) !important;
+}
+body.tevhid-cocuk-mode #btn-voice-mic {
+  background: #fff7ed !important;
+  border-color: #fb923c !important;
+  color: #c2410c !important;
+}
+body.tevhid-cocuk-mode #card-lesson-badge {
+  background: #ffedd5 !important;
+  color: #9a3412 !important;
+  border: 1px solid #fdba74 !important;
+}
+body.tevhid-cocuk-mode #card-context-box {
+  background: #fff7ed !important;
+  border-color: #fed7aa !important;
+}
+body.tevhid-cocuk-mode .tab-active {
+  background: linear-gradient(135deg, #f97316, #ea580c) !important;
+  color: #ffffff !important;
+}
+body.tevhid-cocuk-mode #kelimo-app-footer {
+  color: #9a3412 !important;
+  opacity: .85;
+}
 </style>
 
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{});}</script>
