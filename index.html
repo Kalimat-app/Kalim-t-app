@@ -3206,27 +3206,24 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
         triggerHaptic("green");
         window._kelimoSkipNextGreenAudio = true;
         window._kelimoSkipNextRedAudio = false;
-        if (state.queue.length > 1) {
-          try { speakButtonReaction(GREEN_REACTIONS, "green"); } catch (e) {}
-        }
       } else {
         triggerHaptic("red");
         window._kelimoSkipNextGreenAudio = false;
         window._kelimoSkipNextRedAudio = true;
-        try { speakTurkishExplanation(item); } catch (e) {}
-        if (currentAudio) {
-          const aud = currentAudio;
-          voiceAutoGradeTrackedAudio = aud;
-          const syncDuration = () => {
-            if (isFinite(aud.duration) && aud.duration > 0) {
-              voiceAutoGradeTotalMs = Math.max(1000, aud.duration * 1000);
-            }
-          };
-          aud.addEventListener("loadedmetadata", syncDuration, { once: true });
-          aud.addEventListener("durationchange", syncDuration);
-          aud.addEventListener("ended", () => { voiceAutoGradeAudioEnded = true; }, { once: true });
-          aud.addEventListener("error", () => { voiceAutoGradeAudioEnded = true; }, { once: true });
-        }
+      }
+      try { speakTurkishExplanation(item); } catch (e) {}
+      if (currentAudio) {
+        const aud = currentAudio;
+        voiceAutoGradeTrackedAudio = aud;
+        const syncDuration = () => {
+          if (isFinite(aud.duration) && aud.duration > 0) {
+            voiceAutoGradeTotalMs = Math.max(1000, aud.duration * 1000);
+          }
+        };
+        aud.addEventListener("loadedmetadata", syncDuration, { once: true });
+        aud.addEventListener("durationchange", syncDuration);
+        aud.addEventListener("ended", () => { voiceAutoGradeAudioEnded = true; }, { once: true });
+        aud.addEventListener("error", () => { voiceAutoGradeAudioEnded = true; }, { once: true });
       }
 
       // Reveal answer so user sees the banner & why it was graded, then auto-click green/red
@@ -4053,7 +4050,8 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
 #grade-row #btn-know:hover { background:#1d7d39 !important; }
 #grade-row #btn-practice:hover { background:#bd2929 !important; }
 
-#card-back.kelimo-voice-panel-ok { background:#edf7eb !important; border:2px solid #86efac !important; border-radius:16px !important; padding:14px !important; margin-top:4px !important; }
+#card-back.kelimo-voice-panel-ok, #batch-completed-container { background:#edf7eb !important; border:2px solid #86efac !important; border-radius:16px !important; padding:20px 16px !important; margin-top:4px !important; }
+#card-back.kelimo-voice-panel-ok { padding:14px !important; }
 #card-back.kelimo-voice-panel-bad { background:#fef2f2 !important; border:2px solid #fca5a5 !important; border-radius:16px !important; padding:14px !important; margin-top:4px !important; }
 #card-back.kelimo-voice-panel-ok #grade-row, #card-back.kelimo-voice-panel-bad #grade-row { display:none !important; }
 #card-back.kelimo-voice-panel-ok #meaning-audio-trigger, #card-back.kelimo-voice-panel-bad #meaning-audio-trigger { background:transparent !important; border-color:transparent !important; box-shadow:none !important; padding-top:4px !important; }
