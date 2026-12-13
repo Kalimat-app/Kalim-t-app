@@ -4387,10 +4387,10 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
         if (cocukBgEl) cocukBgEl.style.opacity = "1";
         if (isCocuk && splashSvgEl) {
           const r = splashSvgEl.querySelector('rect');
-          if (r) r.setAttribute("fill", "#ffffff");
-          splashSvgEl.querySelectorAll('path[fill="#b59636"]').forEach(p => p.setAttribute("fill", "#c06c30"));
-          splashSvgEl.querySelectorAll('path[fill="#d0b45b"]').forEach(p => p.setAttribute("fill", "#e09153"));
-          splashSvgEl.querySelectorAll('path[fill="#8d7433"], circle[fill="#8d7433"]').forEach(p => p.setAttribute("fill", "#8f4717"));
+          if (r) r.setAttribute("fill", "transparent");
+          splashSvgEl.querySelectorAll('path[fill="#b59636"]').forEach(p => p.setAttribute("fill", "#e09153"));
+          splashSvgEl.querySelectorAll('path[fill="#d0b45b"]').forEach(p => p.setAttribute("fill", "#f3b67a"));
+          splashSvgEl.querySelectorAll('path[fill="#8d7433"], circle[fill="#8d7433"]').forEach(p => p.setAttribute("fill", "#fde68a"));
         }
         if (textsEl) {
           textsEl.style.opacity = "1";
@@ -4615,14 +4615,22 @@ body.tevhid-cocuk-mode .kelimo-top-picker-trigger {
 }
 body.tevhid-cocuk-mode .kelimo-top-picker-trigger * { color: #fef9ec !important; }
 body.tevhid-cocuk-mode .kelimo-top-picker-caret { color: #fde68a !important; font-weight: 900 !important; }
-body.tevhid-cocuk-mode .kelimo-progress-track {
+body.tevhid-cocuk-mode #view-learn > .bg-white.rounded-xl {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+body.tevhid-cocuk-mode #progress-overview .kelimo-progress-track,
+body.tevhid-cocuk-mode #package-progress-track,
+body.tevhid-cocuk-mode #overall-progress-track {
   background: #17453b !important;
   border: 1.5px solid #4d806d !important;
 }
-body.tevhid-cocuk-mode .kelimo-progress-percent {
+body.tevhid-cocuk-mode #progress-overview .kelimo-progress-percent {
   color: #fef9ec !important;
   font-weight: 800 !important;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, .65) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .75) !important;
 }
 body.tevhid-cocuk-mode .kelimo-progress-fill,
 body.tevhid-cocuk-mode #package-progress-bar,
