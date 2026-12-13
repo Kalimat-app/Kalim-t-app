@@ -1142,7 +1142,6 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       <div class="tevhid-picker-head">
         <div>
           <div id="tevhid-picker-title" class="tevhid-picker-title">Seçim</div>
-          <div class="tevhid-picker-sub">tevhid UI</div>
         </div>
         <button id="tevhid-picker-close" type="button" class="tevhid-picker-close" aria-label="Kapat">✕</button>
       </div>
@@ -1206,7 +1205,6 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
             </label>
           </div>
         </div>
-        <div class="pt-2 border-t border-stone-100 text-center text-[11px] font-medium tracking-wider text-stone-400">tevhid UI</div>
         </div>
       </div>
     </details>
@@ -4138,31 +4136,7 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
     renderAll();
     // Persist a normalized snapshot after startup without changing the restored position.
     saveState();
-    (function showLaunchSplashThenWelcome() {
-      const splash = document.createElement("div");
-      splash.id = "kelimo-launch-splash";
-      splash.style.cssText = "position:fixed;inset:0;z-index:99999;background:#ffffff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;transition:opacity .28s ease;cursor:pointer;";
-      splash.innerHTML = `
-        <div style="display:flex;flex-direction:column;align-items:center;gap:10px;">
-          <svg viewBox="0 0 64 64" width="96" height="96" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="64" height="64" rx="17" fill="#ffffff"/><path d="M32 4.5 L35.2 8.8 L32 13.1 L28.8 8.8 Z M32 6.4 L30.3 8.8 L32 11.2 L33.7 8.8 Z" fill="#8d7433" fill-rule="evenodd"/><circle cx="32" cy="8.8" r="0.75" fill="#8d7433"/><path d="M32 14.3 L33.8 15.4 Q33.5 17.5 32 19.0 Q30.5 17.5 30.2 15.4 Z" fill="#8d7433"/><path d="M30.3 18.0 L24.6 23.6 Q22.6 25.6 22.6 28.4 L22.6 59.2 L27.0 56.5 Q29.8 54.6 29.8 51.8 L29.8 51.4 L27.8 51.4 L27.8 52.2 Q27.0 53.6 24.8 55.0 L24.8 28.2 Q24.8 26.2 26.2 24.7 L30.3 20.6 Z" fill="#b59636"/><path d="M30.3 25.0 L30.3 52.0 L27.8 52.0 L27.8 27.5 Z" fill="#d0b45b"/><path d="M33.7 18.0 L39.4 23.6 Q41.4 25.6 41.4 28.4 L41.4 59.2 L37.0 56.5 Q34.2 54.6 34.2 51.8 L34.2 51.4 L36.2 51.4 L36.2 52.2 Q37.0 53.6 39.2 55.0 L39.2 28.2 Q39.2 26.2 37.8 24.7 L33.7 20.6 Z" fill="#b59636"/><path d="M33.7 25.0 L33.7 52.0 L36.2 52.0 L36.2 27.5 Z" fill="#d0b45b"/></svg>
-          <div style="font-size:24px;font-weight:800;color:#1c1917;letter-spacing:.02em;margin-top:4px;">Kalimāt</div>
-          <div style="font-size:13.5px;font-weight:500;color:#8d7433;max-width:300px;line-height:1.45;">İslam’ı Anlamak, Hayatı Anlamaktır.</div>
-          <div style="margin-top:8px;font-size:11.5px;font-weight:600;letter-spacing:.08em;color:#a8a29e;">tevhid UI</div>
-        </div>`;
-      document.body.appendChild(splash);
-      let done = false;
-      const finishSplash = () => {
-        if (done) return;
-        done = true;
-        splash.style.opacity = "0";
-        setTimeout(() => {
-          splash.remove();
-          showWelcomeMotivationOverlay();
-        }, 260);
-      };
-      splash.addEventListener("click", finishSplash);
-      setTimeout(finishSplash, 1150);
-    })();
+    showWelcomeMotivationOverlay();
     tryPlayBismillahOnOpen();
 
   </script>
@@ -4264,10 +4238,10 @@ body.kelimo-voice-modal-open #kelimo-voice-backdrop { display:block; }
 
 html, body { touch-action: manipulation; -ms-touch-action: manipulation; }
 
-.kelimo-top-picker-trigger { cursor:pointer !important; border-radius:10px; padding:2px 6px; transition:background .15s ease, transform .12s ease; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
-.kelimo-top-picker-trigger:hover { background:rgba(184,154,69,.10); }
-.kelimo-top-picker-trigger:active { transform:scale(.98); }
-.kelimo-top-picker-caret { font-size:11px; color:#8d7433; opacity:.8; margin-left:-4px; }
+.kelimo-top-picker-trigger { cursor:pointer !important; background:#faf8f4 !important; border:1px solid #dfd6c3 !important; border-radius:12px !important; padding:5px 10px !important; box-shadow:0 1px 3px rgba(0,0,0,.05) !important; transition:background .15s ease, border-color .15s ease, transform .12s ease !important; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+.kelimo-top-picker-trigger:hover { background:#f3ede0 !important; border-color:#c8b68c !important; }
+.kelimo-top-picker-trigger:active { transform:scale(.97); }
+.kelimo-top-picker-caret { font-size:12px; color:#8d7433; opacity:1; margin-left:-2px; }
 .kelimo-progress-track.kelimo-top-picker-track { cursor:pointer !important; transition:filter .15s ease, transform .12s ease; touch-action:manipulation; }
 .kelimo-progress-track.kelimo-top-picker-track:hover { filter:brightness(.97); }
 .kelimo-progress-track.kelimo-top-picker-track:active { transform:scale(.99); }
