@@ -523,7 +523,7 @@ nav[aria-label="Ana menü"] button.tab-active{background:var(--app-gold-soft)!im
 .hover\:bg-emerald-800:hover,.hover\:bg-emerald-700:hover{background-color:#a88b3b!important}
 #btn-restart-package,#btn-start-over{background:#fff!important;color:#77632f!important;border:1px solid #e8e0ca!important;box-shadow:none!important;font-weight:600!important;min-height:42px}
 #btn-restart-package:hover,#btn-start-over:hover{background:var(--app-gold-soft)!important}
-#app-logo-secret-trigger{background:#f8f5eb!important;border:1px solid #eee5d0!important;border-radius:13px!important;box-shadow:none!important;width:46px;height:46px;padding:5px}
+#app-logo-secret-trigger{background:#ffffff!important;border:1px solid #e7e5e4!important;border-radius:13px!important;box-shadow:none!important;width:46px;height:46px;padding:5px}
 #app-secret-logo{width:100%;height:100%}
 #view-learn .bg-white.rounded-2xl{border:1px solid var(--app-line)!important}
 input,select,textarea{border-color:#e4e0d6!important;border-radius:10px!important}
@@ -1111,7 +1111,6 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
             <strong class="text-xs text-stone-700">⏱️ Günlük Çalışma Süresi</strong>
             <span id="kelimo-time-summary" class="text-xs font-semibold text-stone-600">Bugün: 0 dk · Ort.: 0 dk/gün · Toplam: 0 dk</span>
           </div>
-          <div id="kelimo-time-status" class="text-[11px] text-stone-500 mt-1">İlk hedef (5 dk · İlk Niyet) için 5 dk kaldı.</div>
           <div id="kelimo-time-badges" class="kelimo-time-grid"></div>
         </div>
       </section>
@@ -1746,8 +1745,8 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
     function triggerHaptic(kind) {
       try {
         if (typeof navigator === "undefined" || typeof navigator.vibrate !== "function") return;
-        if (kind === "green") navigator.vibrate([45, 55, 85]);
-        else if (kind === "red") navigator.vibrate([110, 60, 110]);
+        if (kind === "green") navigator.vibrate([45, 55, 45, 55, 45]);
+        else if (kind === "red") navigator.vibrate([340]);
         else if (kind === "reveal") navigator.vibrate([35]);
         else if (kind === "audio") navigator.vibrate([22, 35, 22]);
         else if (kind === "modal") navigator.vibrate([30]);
@@ -1833,20 +1832,11 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
 
     function renderStudyTimeUI() {
       const summaryEl = document.getElementById("kelimo-time-summary");
-      const statusEl = document.getElementById("kelimo-time-status");
       const badgesEl = document.getElementById("kelimo-time-badges");
-      if (!summaryEl || !statusEl || !badgesEl) return;
+      if (!summaryEl || !badgesEl) return;
 
-      const { todayMin, totalSec, avgSec, currentStage, nextStage } = getStudyTimeStats();
+      const { todayMin, totalSec, avgSec } = getStudyTimeStats();
       summaryEl.textContent = `Bugün: ${todayMin} dk · Ort.: ${formatDurationTr(avgSec)}/gün · Toplam: ${formatDurationTr(totalSec)}`;
-      if (nextStage) {
-        const rem = nextStage.min - todayMin;
-        statusEl.textContent = currentStage
-          ? `${currentStage.icon} ${currentStage.title} · Sonraki hedef (${nextStage.min} dk) için ${rem} dk kaldı.`
-          : `İlk hedef (${nextStage.min} dk · ${nextStage.title}) için ${rem} dk kaldı.`;
-      } else {
-        statusEl.textContent = `👑 Tebrikler! Günlük 60 dakikalık tam mesai hedefine ulaştın.`;
-      }
 
       badgesEl.innerHTML = TIME_STAGES.map((s, idx) => {
         const earned = todayMin >= s.min;
@@ -3166,14 +3156,19 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       }
 
       if (isCorrect) {
+        triggerHaptic("green");
         showToast("✓ Doğru!");
         window._kelimoSkipNextGreenAudio = true;
+        window._kelimoSkipNextRedAudio = false;
         if (state.queue.length > 1) {
           try { speakButtonReaction(GREEN_REACTIONS, "green"); } catch (e) {}
         }
       } else {
+        triggerHaptic("red");
         window._kelimoSkipNextGreenAudio = false;
+        window._kelimoSkipNextRedAudio = true;
         showToast(`✗ Yanlış — Söylediğin: “${answer}”`);
+        try { speakButtonReaction(RED_SUPPLICATIONS, "red"); } catch (e) {}
       }
 
       // Reveal answer so user sees the banner & why it was graded, then auto-click green/red
@@ -3339,11 +3334,11 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
     // Textfeld entfernt: Eingabe lauft nur uber Mikrofon (SpeechRecognition). Kein Tastatur-Diktat mehr.
 
     document.getElementById("btn-know").addEventListener("click", () => {
-      triggerHaptic("green");
       if (state.queue.length === 0) return;
       if (window._kelimoSkipNextGreenAudio) {
         window._kelimoSkipNextGreenAudio = false;
       } else {
+        triggerHaptic("green");
         stopSpeech();
         if (state.queue.length > 1) {
           speakButtonReaction(GREEN_REACTIONS, "green");
@@ -3373,11 +3368,15 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
     });
 
     document.getElementById("btn-practice").addEventListener("click", () => {
-      triggerHaptic("red");
       if (state.queue.length === 0) return;
-      stopSpeech();
-      // The red button uses only the second list; each saying alternates languages independently.
-      speakButtonReaction(RED_SUPPLICATIONS, "red");
+      if (window._kelimoSkipNextRedAudio) {
+        window._kelimoSkipNextRedAudio = false;
+      } else {
+        triggerHaptic("red");
+        stopSpeech();
+        // The red button uses only the second list; each saying alternates languages independently.
+        speakButtonReaction(RED_SUPPLICATIONS, "red");
+      }
       const entry = state.queue.shift();
       const id = entry.id;
       if (state.direction === "ar-tr") {
