@@ -992,7 +992,7 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
           <div class="w-full h-3 rounded-full overflow-hidden bg-stone-100 kelimo-progress-track"><div id="package-progress-bar" class="h-full rounded-full transition-all duration-300 kelimo-progress-fill" style="width: 33%; background: rgb(184, 154, 69);"></div><span id="package-progress-percent" class="kelimo-progress-percent">%33</span></div>
           <div class="w-full h-3 rounded-full overflow-hidden bg-stone-100 kelimo-progress-track"><div id="overall-progress-bar" class="h-full rounded-full transition-all duration-300 kelimo-progress-fill" style="width: 19%; background: rgb(215, 197, 141);"></div><span id="overall-progress-percent" class="kelimo-progress-percent">%19</span></div>
         </div>
-        <span id="progress-numbers" class="hidden">36 / 191 öğrenildi · 155 kaldı</span><span id="progress-label" class="hidden">İlerleme</span><div class="hidden"><div id="progress-bar" style="width: 19%;"></div></div>
+        <span id="progress-numbers" class="hidden">0 / 191 öğrenildi · 191 kaldı</span><span id="progress-label" class="hidden">İlerleme</span><div class="hidden"><div id="progress-bar" style="width: 19%;"></div></div>
       </section>
 </div>
 
@@ -1000,16 +1000,16 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       <div id="flashcard-container" class="bg-white rounded-2xl border border-stone-200 card-shadow p-6 sm:p-8 text-center space-y-6" style="width: 100%; max-width: none;">
         <div id="card-top-bar" class="flex items-center justify-between text-xs text-stone-400">
           <div class="flex items-center gap-2">
-            <span id="card-lesson-badge" class="bg-emerald-50 text-emerald-800 px-2.5 py-1 rounded-full font-medium">2. Ders · #37</span>
+            <span id="card-lesson-badge" class="bg-emerald-50 text-emerald-800 px-2.5 py-1 rounded-full font-medium">1. Ders · #1</span>
             <span id="card-review-badge" class="hidden bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full font-medium">🔁 Tekrar (İlk Seferde Bilinmeyen)</span>
           </div>
-          <div class="flex items-center gap-2"><span id="card-queue-pos">Pakette 8 kelime kaldı</span><button id="btn-save-word" type="button" class="px-2.5 py-1 rounded-lg border border-stone-200 text-xs text-stone-600 hover:bg-amber-50" aria-pressed="false">☆ Listeme Ekle</button></div>
+          <div class="flex items-center gap-2"><span id="card-queue-pos">Pakette 7 kelime kaldı</span><button id="btn-save-word" type="button" class="px-2.5 py-1 rounded-lg border border-stone-200 text-xs text-stone-600 hover:bg-amber-50" aria-pressed="false">☆ Listeme Ekle</button></div>
         </div>
 
         <!-- Front of Card -->
         <div id="card-front-area" class="py-4 space-y-2">
           <button id="btn-front-word-audio" type="button" class="kelimo-word-audio-btn inline-flex items-center justify-center gap-3.5 px-4 py-2 max-w-full" aria-label="Arapça kelimeyi dinle" title="Arapça kelimeyi dinle">
-            <span id="card-front-main" class="arabic-text text-5xl sm:text-6xl font-bold text-stone-900">كُنْتُمْ</span>
+            <span id="card-front-main" class="arabic-text text-5xl sm:text-6xl font-bold text-stone-900">كَتَبَ</span>
             <svg class="kelimo-wave-icon kelimo-wave-lg" viewBox="0 0 24 20" aria-hidden="true"><rect x="2" y="5" width="3.2" height="10" rx="1.6" fill="currentColor"></rect><rect x="7.4" y="1.5" width="3.2" height="17" rx="1.6" fill="currentColor"></rect><rect x="12.8" y="4" width="3.2" height="12" rx="1.6" fill="currentColor"></rect><rect x="18.2" y="6.8" width="3.2" height="6.4" rx="1.6" fill="currentColor"></rect></svg>
           </button>
           <div id="card-front-sub" class="text-sm text-stone-500 font-medium hidden"></div>
@@ -1101,128 +1101,19 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       </div>
 
       <section id="kelimo-achievements" class="mt-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
-        <div class="achievement-heading flex items-center justify-between gap-2 mb-3"><strong class="text-sm text-stone-800">Kalimāt Başarılarım</strong><span id="kelimo-points" class="text-xs font-semibold text-amber-800">۞ 36 puan</span></div>
-        <div id="kelimo-rank" class="text-sm font-semibold text-stone-800">🥈 GÜMÜŞ · Kelime Kaşifi</div>
-        <p id="kelimo-next-rank" class="text-xs text-stone-500 mt-1">14 kelime daha öğrenerek İlim Yolcusu aşamasına ulaş.</p>
-        <div id="kelimo-badges" class="flex flex-wrap gap-2 mt-3"><div class="kelimo-achievement-item is-earned">
-          <div class="kelimo-achievement-symbol" aria-label="BRONZ madalyası">🥉</div>
-          <div class="kelimo-achievement-copy"><div class="kelimo-achievement-titleline"><strong>İlk Adım</strong><span class="kelimo-medal-tier tier-0">BRONZ</span></div><span>10 kelime hedefi</span><span class="kelimo-achievement-status">10 kelime · Öğrenildi</span><div class="kelimo-achievement-mini-track"><i style="width:100%"></i></div></div>
-          <div class="kelimo-achievement-mark">✓</div>
-        </div><div class="kelimo-achievement-item is-earned">
-          <div class="kelimo-achievement-symbol" aria-label="GÜMÜŞ madalyası">🥈</div>
-          <div class="kelimo-achievement-copy"><div class="kelimo-achievement-titleline"><strong>Kelime Kaşifi</strong><span class="kelimo-medal-tier tier-1">GÜMÜŞ</span></div><span>25 kelime hedefi</span><span class="kelimo-achievement-status">25 kelime · Öğrenildi</span><div class="kelimo-achievement-mini-track"><i style="width:100%"></i></div></div>
-          <div class="kelimo-achievement-mark">✓</div>
-        </div><div class="kelimo-achievement-item ">
-          <div class="kelimo-achievement-symbol" aria-label="ALTIN madalyası">🥇</div>
-          <div class="kelimo-achievement-copy"><div class="kelimo-achievement-titleline"><strong>İlim Yolcusu</strong><span class="kelimo-medal-tier tier-2">ALTIN</span></div><span>50 kelime hedefi</span><span class="kelimo-achievement-status">36 / 50</span><div class="kelimo-achievement-mini-track"><i style="width:44%"></i></div></div>
-          <div class="kelimo-achievement-mark"></div>
-        </div><div class="kelimo-achievement-item ">
-          <div class="kelimo-achievement-symbol" aria-label="ELMAS madalyası">💎</div>
-          <div class="kelimo-achievement-copy"><div class="kelimo-achievement-titleline"><strong>Kelime Ustası</strong><span class="kelimo-medal-tier tier-3">ELMAS</span></div><span>100 kelime hedefi</span><span class="kelimo-achievement-status">36 / 100</span><div class="kelimo-achievement-mini-track"><i style="width:0%"></i></div></div>
-          <div class="kelimo-achievement-mark"></div>
-        </div><div class="kelimo-achievement-item ">
-          <div class="kelimo-achievement-symbol" aria-label="USTALIK madalyası">🌟</div>
-          <div class="kelimo-achievement-copy"><div class="kelimo-achievement-titleline"><strong>Kalimāt Efsanesi</strong><span class="kelimo-medal-tier tier-4">USTALIK</span></div><span>191 kelime hedefi</span><span class="kelimo-achievement-status">36 / 191</span><div class="kelimo-achievement-mini-track"><i style="width:0%"></i></div></div>
-          <div class="kelimo-achievement-mark"></div>
-        </div></div>
+        <div class="achievement-heading flex items-center justify-between gap-2 mb-3"><strong class="text-sm text-stone-800">Kalimāt Başarılarım</strong><span id="kelimo-points" class="text-xs font-semibold text-amber-800">۞ 0 puan</span></div>
+        <div id="kelimo-rank" class="text-sm font-semibold text-stone-800">🌙 İlk Adım</div>
+        <p id="kelimo-next-rank" class="text-xs text-stone-500 mt-1">İlk 10 kelimeyi öğrenerek bir sonraki aşamaya ulaş.</p>
+        <div id="kelimo-badges" class="flex flex-wrap gap-2 mt-3"></div>
         <div class="border-t border-stone-100 mt-3 pt-3">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <strong class="text-xs text-stone-700">⏱️ Günlük Çalışma Süresi</strong>
-            <span id="kelimo-time-summary" class="text-xs font-semibold text-stone-600">Bugün: 4 dk · Ort.: 4 dk/gün · Toplam: 4 dk</span>
+            <span id="kelimo-time-summary" class="text-xs font-semibold text-stone-600">Bugün: 0 dk · Ort.: 0 dk/gün · Toplam: 0 dk</span>
           </div>
-          <div id="kelimo-time-status" class="text-[11px] text-stone-500 mt-1">İlk hedef (5 dk · İlk Niyet) için 1 dk kaldı.</div>
-          <div id="kelimo-time-badges" class="kelimo-time-grid"><div class="kelimo-achievement-item ">
-          <div class="kelimo-achievement-symbol" aria-label="5 dakika hedefi">🌱</div>
-          <div class="kelimo-achievement-copy">
-            <div class="kelimo-achievement-titleline"><strong>İlk Niyet</strong><span class="kelimo-medal-tier tier-0">5 DK</span></div>
-            <span>5 dakika çalışma hedefi</span>
-            <span class="kelimo-achievement-status">4 / 5 dk</span>
-            <div class="kelimo-achievement-mini-track"><i style="width:80%"></i></div>
-          </div>
-          <div class="kelimo-achievement-mark"></div>
-        </div><div class="kelimo-achievement-item ">
-          <div class="kelimo-achievement-symbol" aria-label="10 dakika hedefi">📖</div>
-          <div class="kelimo-achievement-copy">
-            <div class="kelimo-achievement-titleline"><strong>Günlük Vird</strong><span class="kelimo-medal-tier tier-1">10 DK</span></div>
-            <span>10 dakika çalışma hedefi</span>
-            <span class="kelimo-achievement-status">4 / 10 dk</span>
-            <div class="kelimo-achievement-mini-track"><i style="width:0%"></i></div>
-          </div>
-          <div class="kelimo-achievement-mark"></div>
-        </div><div class="kelimo-achievement-item ">
-          <div class="kelimo-achievement-symbol" aria-label="15 dakika hedefi">✨</div>
-          <div class="kelimo-achievement-copy">
-            <div class="kelimo-achievement-titleline"><strong>İstikrar</strong><span class="kelimo-medal-tier tier-2">15 DK</span></div>
-            <span>15 dakika çalışma hedefi</span>
-            <span class="kelimo-achievement-status">4 / 15 dk</span>
-            <div class="kelimo-achievement-mini-track"><i style="width:0%"></i></div>
-          </div>
-          <div class="kelimo-achievement-mark"></div>
-        </div><div class="kelimo-achievement-item ">
-          <div class="kelimo-achievement-symbol" aria-label="30 dakika hedefi">🌙</div>
-          <div class="kelimo-achievement-copy">
-            <div class="kelimo-achievement-titleline"><strong>Derin Tefekkür</strong><span class="kelimo-medal-tier tier-3">30 DK</span></div>
-            <span>30 dakika çalışma hedefi</span>
-            <span class="kelimo-achievement-status">4 / 30 dk</span>
-            <div class="kelimo-achievement-mini-track"><i style="width:0%"></i></div>
-          </div>
-          <div class="kelimo-achievement-mark"></div>
-        </div><div class="kelimo-achievement-item ">
-          <div class="kelimo-achievement-symbol" aria-label="45 dakika hedefi">🕌</div>
-          <div class="kelimo-achievement-copy">
-            <div class="kelimo-achievement-titleline"><strong>Azim ve Sebat</strong><span class="kelimo-medal-tier tier-4">45 DK</span></div>
-            <span>45 dakika çalışma hedefi</span>
-            <span class="kelimo-achievement-status">4 / 45 dk</span>
-            <div class="kelimo-achievement-mini-track"><i style="width:0%"></i></div>
-          </div>
-          <div class="kelimo-achievement-mark"></div>
-        </div><div class="kelimo-achievement-item ">
-          <div class="kelimo-achievement-symbol" aria-label="60 dakika hedefi">👑</div>
-          <div class="kelimo-achievement-copy">
-            <div class="kelimo-achievement-titleline"><strong>Tam Mesai</strong><span class="kelimo-medal-tier tier-4">60 DK</span></div>
-            <span>60 dakika çalışma hedefi</span>
-            <span class="kelimo-achievement-status">4 / 60 dk</span>
-            <div class="kelimo-achievement-mini-track"><i style="width:0%"></i></div>
-          </div>
-          <div class="kelimo-achievement-mark"></div>
-        </div></div>
+          <div id="kelimo-time-status" class="text-[11px] text-stone-500 mt-1">İlk hedef (5 dk · İlk Niyet) için 5 dk kaldı.</div>
+          <div id="kelimo-time-badges" class="kelimo-time-grid"></div>
         </div>
-        <div class="streak-row border-t border-stone-100 mt-3 pt-3 flex items-center justify-between gap-2"><span class="text-xs text-stone-600">🕌 Öğrenme serisi</span><strong id="kelimo-streak" class="text-xs text-stone-700">1 gün</strong></div>
       </section>
-    </section>
-
-    <!-- VIEW: FULL LIST -->
-    <section id="view-list" class="hidden space-y-4">
-      <div class="bg-white rounded-xl border border-stone-200 p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-3">
-        <input id="search-input" type="search" placeholder="Arapça, okunuş veya Türkçe anlam ara..." class="flex-1 min-w-[220px] text-sm border border-stone-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-600">
-        <select id="list-lesson-filter" class="text-sm border border-stone-300 rounded-lg px-3 py-2 bg-white text-stone-700">
-          <option value="all">Tüm Dersler (191)</option>
-          <option value="1">1. Ders (28)</option>
-          <option value="2">2. Ders (28)</option>
-          <option value="3">3. Ders (28)</option>
-          <option value="4">4. Ders (27)</option>
-          <option value="5">5. Ders (28)</option>
-          <option value="6">6. Ders (24)</option>
-          <option value="7">7. Ders (28)</option>
-        </select>
-      </div>
-      <div id="vocab-table-container" class="bg-white rounded-xl border border-stone-200 shadow-sm overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="bg-stone-50 border-b border-stone-200 text-xs uppercase text-stone-500">
-                <th class="py-3 px-4">#</th>
-                <th class="py-3 px-4">Arapça</th>
-                <th class="py-3 px-4">Okunuş</th>
-                <th class="py-3 px-4">Türkçe (Kur’an ve Sünnet)</th>
-                <th class="py-3 px-4">Durum</th>
-              </tr>
-            </thead>
-            <tbody id="vocab-table-body" class="divide-y divide-stone-100 text-sm"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
 
     <!-- VIEW: MASTERED -->
     <section id="view-mastered" class="hidden space-y-4">
@@ -1388,7 +1279,7 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
     </div>
   </div>
 
-  <script id="embedded-state-script">window.__EMBEDDED_STATE__ = {"masteredArTr":[1,5,6,4,8,9,12,2,11,13,14,15,17,20,21,16,18,3,19,22,23,24,25,26,27,28,29,34,35,30,31,32,10,33,7,36],"masteredTrAr":[],"unknownArTr":[],"unknownTrAr":[],"everMissedArTr":[7,10,11,13,14,16,2,18,19,3,4,30,31,32,33],"everMissedTrAr":[],"showTranslit":false,"direction":"ar-tr","batchSize":"7","lessonFilter":"all","queue":[{"id":37,"isReview":false},{"id":7,"isReview":true},{"id":38,"isReview":false},{"id":39,"isReview":false},{"id":10,"isReview":true},{"id":40,"isReview":false},{"id":41,"isReview":false},{"id":42,"isReview":false}],"currentBatch":[{"id":36,"isReview":false},{"id":37,"isReview":false},{"id":7,"isReview":true},{"id":38,"isReview":false},{"id":39,"isReview":false},{"id":10,"isReview":true},{"id":40,"isReview":false},{"id":41,"isReview":false},{"id":42,"isReview":false}],"savedWordIds":[]};</script>
+  <script id="embedded-state-script">window.__EMBEDDED_STATE__ = null;</script>
   <script>
     const VOCAB = [
       { id: 1, lesson: 1, ar: "كَتَبَ", tr: "kataba", meaning: "yazdı; farz kıldı, hükmetti", ctx: "Kur'an'da ibadetlerin farz kılınması için kullanılır (Örn: 'Kutibe aleykumu's-sıyâm').", root: "ك ت ب", verse: "2:183 (كُتِبَ); 2:187 (كَتَبَ)", crossRef: "#87 كِتَابُ" },
