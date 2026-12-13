@@ -3019,6 +3019,8 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
     let voiceAutoGradeTotalMs = 0;
     let voiceAutoGradeElapsedMs = 0;
     let voiceAutoGradeLastTick = 0;
+    let voiceAutoGradeTrackedAudio = null;
+    let voiceAutoGradeAudioEnded = false;
 
     function cancelVoiceAutoGrade() {
       clearTimeout(voiceAutoGradeTimer);
@@ -3030,6 +3032,8 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       voiceAutoGradingPending = false;
       voiceAutoGradePaused = false;
       voiceAutoGradeElapsedMs = 0;
+      voiceAutoGradeTrackedAudio = null;
+      voiceAutoGradeAudioEnded = false;
       voiceTranscript = "";
       const cardEl = document.getElementById("flashcard-container");
       if (cardEl) cardEl.classList.remove("kelimo-hold-reading");
@@ -3195,6 +3199,9 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
         }
       }
 
+      voiceAutoGradeTrackedAudio = null;
+      voiceAutoGradeAudioEnded = false;
+
       if (isCorrect) {
         triggerHaptic("green");
         window._kelimoSkipNextGreenAudio = true;
@@ -3207,6 +3214,19 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
         window._kelimoSkipNextGreenAudio = false;
         window._kelimoSkipNextRedAudio = true;
         try { speakTurkishExplanation(item); } catch (e) {}
+        if (currentAudio) {
+          const aud = currentAudio;
+          voiceAutoGradeTrackedAudio = aud;
+          const syncDuration = () => {
+            if (isFinite(aud.duration) && aud.duration > 0) {
+              voiceAutoGradeTotalMs = Math.max(1000, aud.duration * 1000);
+            }
+          };
+          aud.addEventListener("loadedmetadata", syncDuration, { once: true });
+          aud.addEventListener("durationchange", syncDuration);
+          aud.addEventListener("ended", () => { voiceAutoGradeAudioEnded = true; }, { once: true });
+          aud.addEventListener("error", () => { voiceAutoGradeAudioEnded = true; }, { once: true });
+        }
       }
 
       // Reveal answer so user sees the banner & why it was graded, then auto-click green/red
@@ -3220,6 +3240,9 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       if (cardContainerEl) cardContainerEl.classList.add("kelimo-hold-reading");
 
       voiceAutoGradeTotalMs = isCorrect ? 1400 : 2600;
+      if (voiceAutoGradeTrackedAudio && isFinite(voiceAutoGradeTrackedAudio.duration) && voiceAutoGradeTrackedAudio.duration > 0) {
+        voiceAutoGradeTotalMs = Math.max(1000, voiceAutoGradeTrackedAudio.duration * 1000);
+      }
       voiceAutoGradeElapsedMs = 0;
       voiceAutoGradePaused = false;
       voiceAutoGradeLastTick = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
@@ -3231,19 +3254,41 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       const stepAutoGrade = (nowTs) => {
         if (!voiceAutoGradingPending) return;
         const now = typeof nowTs === "number" ? nowTs : ((typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now());
-        if (!voiceAutoGradePaused) {
-          voiceAutoGradeElapsedMs += Math.max(0, now - voiceAutoGradeLastTick);
-        }
-        voiceAutoGradeLastTick = now;
 
-        const pct = Math.min(100, (voiceAutoGradeElapsedMs / voiceAutoGradeTotalMs) * 100);
-        if (progressFill) progressFill.style.width = pct.toFixed(2) + "%";
+        if (voiceAutoGradeTrackedAudio) {
+          if (isFinite(voiceAutoGradeTrackedAudio.duration) && voiceAutoGradeTrackedAudio.duration > 0) {
+            voiceAutoGradeTotalMs = Math.max(1000, voiceAutoGradeTrackedAudio.duration * 1000);
+            voiceAutoGradeElapsedMs = Math.min(voiceAutoGradeTotalMs, (voiceAutoGradeTrackedAudio.currentTime || 0) * 1000);
+          } else if (!voiceAutoGradePaused) {
+            voiceAutoGradeElapsedMs += Math.max(0, now - voiceAutoGradeLastTick);
+          }
+          voiceAutoGradeLastTick = now;
 
-        if (voiceAutoGradeElapsedMs >= voiceAutoGradeTotalMs) {
-          cancelVoiceAutoGrade();
-          const btn = document.getElementById(isCorrect ? "btn-know" : "btn-practice");
-          if (btn) btn.click();
-          return;
+          const pct = voiceAutoGradeAudioEnded ? 100 : Math.min(99.5, (voiceAutoGradeElapsedMs / voiceAutoGradeTotalMs) * 100);
+          if (progressFill) progressFill.style.width = pct.toFixed(2) + "%";
+
+          if (voiceAutoGradeAudioEnded && !voiceAutoGradePaused) {
+            if (progressFill) progressFill.style.width = "100%";
+            cancelVoiceAutoGrade();
+            const btn = document.getElementById(isCorrect ? "btn-know" : "btn-practice");
+            if (btn) btn.click();
+            return;
+          }
+        } else {
+          if (!voiceAutoGradePaused) {
+            voiceAutoGradeElapsedMs += Math.max(0, now - voiceAutoGradeLastTick);
+          }
+          voiceAutoGradeLastTick = now;
+
+          const pct = Math.min(100, (voiceAutoGradeElapsedMs / voiceAutoGradeTotalMs) * 100);
+          if (progressFill) progressFill.style.width = pct.toFixed(2) + "%";
+
+          if (voiceAutoGradeElapsedMs >= voiceAutoGradeTotalMs && !voiceAutoGradePaused) {
+            cancelVoiceAutoGrade();
+            const btn = document.getElementById(isCorrect ? "btn-know" : "btn-practice");
+            if (btn) btn.click();
+            return;
+          }
         }
         voiceAutoGradeRaf = requestAnimationFrame(stepAutoGrade);
       };
@@ -3403,12 +3448,18 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
         if (!voiceAutoGradePaused) {
           voiceAutoGradePaused = true;
           voiceAutoGradeLastTick = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
+          if (voiceAutoGradeTrackedAudio && !voiceAutoGradeTrackedAudio.paused && !voiceAutoGradeAudioEnded) {
+            try { voiceAutoGradeTrackedAudio.pause(); } catch (err) {}
+          }
         }
       };
       const resumeHold = () => {
         if (!voiceAutoGradingPending || !voiceAutoGradePaused) return;
         voiceAutoGradePaused = false;
         voiceAutoGradeLastTick = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
+        if (voiceAutoGradeTrackedAudio && !voiceAutoGradeAudioEnded && voiceAutoGradeTrackedAudio.paused) {
+          try { voiceAutoGradeTrackedAudio.play().catch(() => {}); } catch (err) {}
+        }
       };
       cardEl.addEventListener("pointerdown", pauseHold);
       cardEl.addEventListener("touchstart", pauseHold, { passive: true });
@@ -3780,9 +3831,9 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       overlay.id = "kelimo-welcome-overlay";
       overlay.style.cssText = "position:fixed;inset:0;z-index:99990;background:rgba(28,25,23,.54);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;";
       overlay.innerHTML = `
-        <div id="kelimo-welcome-card" style="background:#fffdf8;color:#1c1917;width:100%;max-width:440px;border-radius:22px;border:1px solid #e6e0d4;padding:22px 20px;box-shadow:0 24px 60px rgba(0,0,0,.22);text-align:center;cursor:pointer;">
+        <div id="kelimo-welcome-card" style="background:#ffffff;color:#1c1917;width:100%;max-width:440px;border-radius:22px;border:1px solid #e6e0d4;padding:22px 20px;box-shadow:0 24px 60px rgba(0,0,0,.22);text-align:center;cursor:pointer;">
           <div style="display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:14px;">
-            <div style="width:52px;height:52px;border-radius:16px;background:#faf7ef;border:1px solid #e7d9b4;display:flex;align-items:center;justify-content:center;">
+            <div style="width:52px;height:52px;border-radius:16px;background:#ffffff;border:1px solid #e7e5e4;display:flex;align-items:center;justify-content:center;">
               <svg viewBox="0 0 64 64" width="38" height="38" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="1" width="62" height="62" rx="17" fill="#ffffff"/><path d="M13 48V27L32 10 51 27V48" fill="none" stroke="#b59636" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 45V29L32 18 45 29V45" fill="none" stroke="#d0b45b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 22L25 39L32 35L39 39Z" fill="#8d7433"/><path d="M32 22V35" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/><path d="M21 47Q32 42 43 47L32 54Z" fill="#b59636"/></svg>
             </div>
             <h2 style="font-size:20px;font-weight:800;color:#1c1917;margin:0;">Kalimāt</h2>
