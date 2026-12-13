@@ -1,7 +1,7 @@
 {
-  "name": "Kalimāt – Kur’an Kelime Öğrenme",
+  "name": "Kalimāt",
   "short_name": "Kalimāt",
-  "description": "İslam’ı Anlamak, Hayatı Anlamaktır. Kur’an Kelime Öğrenme Uygulaması",
+  "description": "İslam’ı Anlamak, Hayatı Anlamaktır.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
