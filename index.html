@@ -3356,6 +3356,9 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
         window.playCocukReactionThenExplain(isCorrect, () => {
           setTimeout(() => {
             if (!voiceAutoGradingPending) return;
+            const ccEl = document.getElementById("flashcard-container");
+            if (ccEl) ccEl.classList.add("kelimo-hold-reading");
+            if (document.body) document.body.classList.add("kelimo-voice-modal-open");
             if (!state.revealed) {
               state.revealed = true;
               renderLearnView();
@@ -3408,15 +3411,18 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       }
 
       const cardContainerEl = document.getElementById("flashcard-container");
-      if (cardContainerEl) cardContainerEl.classList.add("kelimo-hold-reading");
-      if (document.body) document.body.classList.add("kelimo-voice-modal-open");
+      const cocukDelayedBox = !!(isCocukActive && typeof window.playCocukReactionThenExplain === "function");
+      if (!cocukDelayedBox) {
+        if (cardContainerEl) cardContainerEl.classList.add("kelimo-hold-reading");
+        if (document.body) document.body.classList.add("kelimo-voice-modal-open");
+      }
 
       voiceAutoGradeTotalMs = isCorrect ? 1400 : 2600;
       if (voiceAutoGradeTrackedAudio && isFinite(voiceAutoGradeTrackedAudio.duration) && voiceAutoGradeTrackedAudio.duration > 0) {
         voiceAutoGradeTotalMs = Math.max(1000, voiceAutoGradeTrackedAudio.duration * 1000);
       }
       voiceAutoGradeElapsedMs = 0;
-      voiceAutoGradePaused = false;
+      voiceAutoGradePaused = cocukDelayedBox;
       voiceAutoGradeLastTick = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
       if (voiceAutoGradeRaf) {
         cancelAnimationFrame(voiceAutoGradeRaf);
