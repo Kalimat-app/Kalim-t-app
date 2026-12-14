@@ -2407,25 +2407,183 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
     let openaiApiKey = "";
     let currentAudio = null;
     let currentAudioUrl = null;
-    const KELIMO_SILENT_WAV = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
-    window._kelimoSharedAudio = window._kelimoSharedAudio || new Audio();
+    window._kelimoAudioCtx = window._kelimoAudioCtx || null;
+    window._kelimoAudioBufferCache = window._kelimoAudioBufferCache || new Map();
+    window.getKelimoAudioCtx = function() {
+      if (!window._kelimoAudioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) window._kelimoAudioCtx = new AC();
+      }
+      return window._kelimoAudioCtx;
+    };
     window.unlockKelimoAudio = function() {
-      const el = window._kelimoSharedAudio;
-      if (!el || el._kelimoUnlocked || el._kelimoActivePlayback) return;
       try {
-        el.src = KELIMO_SILENT_WAV;
-        const p = el.play();
-        if (p && typeof p.then === "function") {
-          p.then(() => {
-            if (!el._kelimoActivePlayback && el.src === KELIMO_SILENT_WAV) {
-              try { el.pause(); } catch (e) {}
-            }
-            el._kelimoUnlocked = true;
-          }).catch(() => {});
-        } else {
-          el._kelimoUnlocked = true;
+        const ctx = window.getKelimoAudioCtx();
+        if (!ctx) return;
+        if (ctx.state === "suspended") {
+          ctx.resume().catch(() => {});
+        }
+        if (!ctx._kelimoUnlocked) {
+          const buf = ctx.createBuffer(1, 1, 22050);
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          src.connect(ctx.destination);
+          src.start(0);
+          ctx._kelimoUnlocked = true;
         }
       } catch (e) {}
+    };
+    window.playKelimoDataUri = function(dataUri, volume = 1.0) {
+      const listeners = { loadedmetadata: [], durationchange: [], ended: [], error: [] };
+      const emit = (type) => {
+        const arr = listeners[type];
+        if (!arr || !arr.length) return;
+        listeners[type] = arr.filter(item => {
+          try { item.fn(); } catch (e) {}
+          return !item.once;
+        });
+      };
+      let stopped = false;
+      let started = false;
+      let startTime = 0;
+      let decodedDuration = NaN;
+      let srcNode = null;
+      let fallbackEl = null;
+
+      const handle = {
+        get duration() { return fallbackEl ? fallbackEl.duration : decodedDuration; },
+        get currentTime() {
+          if (fallbackEl) return fallbackEl.currentTime;
+          if (!started || !window._kelimoAudioCtx) return 0;
+          return Math.max(0, window._kelimoAudioCtx.currentTime - startTime);
+        },
+        set currentTime(v) {
+          if (fallbackEl && fallbackEl.readyState > 0) {
+            try { fallbackEl.currentTime = v; } catch (e) {}
+          }
+        },
+        get readyState() { return fallbackEl ? fallbackEl.readyState : (isFinite(decodedDuration) ? 4 : 0); },
+        onended: null,
+        onerror: null,
+        addEventListener(type, fn, opts) {
+          if (!listeners[type] || typeof fn !== "function") return;
+          listeners[type].push({ fn, once: !!(opts && opts.once) });
+        },
+        removeEventListener(type, fn) {
+          if (!listeners[type]) return;
+          listeners[type] = listeners[type].filter(item => item.fn !== fn);
+        },
+        pause() {
+          stopped = true;
+          if (srcNode) {
+            try { srcNode.onended = null; srcNode.stop(0); srcNode.disconnect(); } catch (e) {}
+            srcNode = null;
+          }
+          if (fallbackEl) {
+            try { fallbackEl.onended = null; fallbackEl.onerror = null; fallbackEl.pause(); } catch (e) {}
+          }
+        }
+      };
+
+      const finishEnded = () => {
+        if (stopped) return;
+        stopped = true;
+        emit("ended");
+        if (typeof handle.onended === "function") {
+          try { handle.onended(); } catch (e) {}
+        }
+      };
+      const finishError = () => {
+        if (stopped) return;
+        stopped = true;
+        emit("error");
+        if (typeof handle.onerror === "function") {
+          try { handle.onerror(); } catch (e) {}
+        }
+      };
+
+      const playFallbackHtmlAudio = () => {
+        if (stopped) return;
+        try {
+          const el = new Audio(dataUri);
+          el.volume = volume;
+          fallbackEl = el;
+          el.addEventListener("loadedmetadata", () => emit("loadedmetadata"), { once: true });
+          el.addEventListener("durationchange", () => emit("durationchange"));
+          el.onended = finishEnded;
+          el.onerror = finishError;
+          const p = el.play();
+          if (p && typeof p.catch === "function") p.catch(finishError);
+        } catch (e) {
+          finishError();
+        }
+      };
+
+      const ctx = window.getKelimoAudioCtx();
+      if (!ctx) {
+        playFallbackHtmlAudio();
+        return handle;
+      }
+
+      const startBuffer = (audioBuffer) => {
+        if (stopped) return;
+        try {
+          decodedDuration = audioBuffer.duration;
+          emit("loadedmetadata");
+          emit("durationchange");
+          const src = ctx.createBufferSource();
+          src.buffer = audioBuffer;
+          const gain = ctx.createGain();
+          gain.gain.value = volume;
+          src.connect(gain);
+          gain.connect(ctx.destination);
+          srcNode = src;
+          startTime = ctx.currentTime;
+          started = true;
+          src.onended = () => {
+            srcNode = null;
+            finishEnded();
+          };
+          src.start(0);
+        } catch (e) {
+          playFallbackHtmlAudio();
+        }
+      };
+
+      const runWithCtx = () => {
+        if (stopped) return;
+        const cached = window._kelimoAudioBufferCache.get(dataUri);
+        if (cached) {
+          startBuffer(cached);
+          return;
+        }
+        try {
+          const commaIdx = dataUri.indexOf(",");
+          const b64 = commaIdx >= 0 ? dataUri.slice(commaIdx + 1) : dataUri;
+          const bin = atob(b64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          ctx.decodeAudioData(bytes.buffer, (decoded) => {
+            if (window._kelimoAudioBufferCache.size > 40) {
+              const firstKey = window._kelimoAudioBufferCache.keys().next().value;
+              window._kelimoAudioBufferCache.delete(firstKey);
+            }
+            window._kelimoAudioBufferCache.set(dataUri, decoded);
+            startBuffer(decoded);
+          }, () => {
+            playFallbackHtmlAudio();
+          });
+        } catch (e) {
+          playFallbackHtmlAudio();
+        }
+      };
+
+      if (ctx.state === "suspended") {
+        ctx.resume().then(runWithCtx).catch(playFallbackHtmlAudio);
+      } else {
+        runWithCtx();
+      }
+      return handle;
     };
     ["pointerdown", "touchstart", "click"].forEach(evt => {
       document.addEventListener(evt, () => { try { window.unlockKelimoAudio(); } catch (e) {} }, { capture: true, passive: true });
@@ -2742,21 +2900,10 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       stopSpeech();
       updateSpeakButton(true);
       try {
-        const aud = window._kelimoSharedAudio || new Audio();
-        window._kelimoSharedAudio = aud;
-        aud._kelimoActivePlayback = true;
-        aud.muted = false;
-        aud.volume = 1.0;
-        aud.onended = null;
-        aud.onerror = null;
-        aud.src = dataUri;
+        const aud = window.playKelimoDataUri(dataUri, 1.0);
         currentAudio = aud;
-        currentAudio.onended = () => stopSpeech();
-        currentAudio.onerror = () => { stopSpeech(); showToast("Gömülü ses oynatılamadı."); };
-        const p = currentAudio.play();
-        if (p && typeof p.catch === "function") {
-          p.catch(() => { stopSpeech(); showToast("Tarayıcı ses oynatmayı engelledi."); });
-        }
+        aud.onended = () => { if (currentAudio === aud) stopSpeech(); };
+        aud.onerror = () => { if (currentAudio === aud) stopSpeech(); };
         return true;
       } catch(e) {
         stopSpeech();
@@ -3273,13 +3420,15 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
         .map(s => s.trim())
         .filter(Boolean);
 
+      const spokenNoSpace = spokenLoose.replace(/\s+/g, "");
       for (const variant of rawVariants) {
         const target = normalizeTurkishAnswer(variant);
         const targetLoose = normalizeTurkishLoose(variant);
+        const targetNoSpace = targetLoose.replace(/\s+/g, "");
         if (!target) continue;
-        if (spokenTr === target || spokenLoose === targetLoose) return true;
-        if (target.length >= 3 && (spokenTr.includes(target) || spokenLoose.includes(targetLoose))) return true;
-        if (spokenTr.length >= 4 && (target.includes(spokenTr) || targetLoose.includes(spokenLoose))) return true;
+        if (spokenTr === target || spokenLoose === targetLoose || (spokenNoSpace && spokenNoSpace === targetNoSpace)) return true;
+        if (target.length >= 3 && (spokenTr.includes(target) || spokenLoose.includes(targetLoose) || (targetNoSpace.length >= 4 && spokenNoSpace.includes(targetNoSpace)))) return true;
+        if (spokenTr.length >= 4 && (target.includes(spokenTr) || targetLoose.includes(spokenLoose) || (spokenNoSpace.length >= 4 && targetNoSpace.includes(spokenNoSpace)))) return true;
 
         // Word-level or Levenshtein similarity for slight speech-to-text differences
         const targetWords = targetLoose.split(" ").filter(w => w.length >= 3);
@@ -5361,36 +5510,24 @@ body.tevhid-cocuk-mode #btn-cocuk-read-done.is-visible { display: inline-flex; a
     }
     stopCompanionAudio();
     try { if (typeof stopSpeech === "function") stopSpeech(); } catch (e) {}
-    const aud = window._kelimoSharedAudio || new Audio();
-    window._kelimoSharedAudio = aud;
-    aud._kelimoActivePlayback = true;
-    aud.muted = false;
-    aud.volume = 0.94;
-    aud.onended = null;
-    aud.onerror = null;
-    aud.src = uri;
+    const aud = window.playKelimoDataUri ? window.playKelimoDataUri(uri, 0.94) : new Audio(uri);
     compAudioEl = aud;
     aud.onended = () => {
-      aud.onended = null;
-      aud.onerror = null;
-      aud._kelimoActivePlayback = false;
       if (compAudioEl === aud) compAudioEl = null;
       if (typeof onEnded === "function") onEnded();
     };
     aud.onerror = () => {
-      aud.onended = null;
-      aud.onerror = null;
-      aud._kelimoActivePlayback = false;
       if (compAudioEl === aud) compAudioEl = null;
       if (typeof onEnded === "function") onEnded();
     };
-    const p = aud.play();
-    if (p && typeof p.catch === "function") {
-      p.catch(() => {
-        aud._kelimoActivePlayback = false;
-        if (compAudioEl === aud) compAudioEl = null;
-        if (typeof onEnded === "function") onEnded();
-      });
+    if (typeof aud.play === "function") {
+      const p = aud.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {
+          if (compAudioEl === aud) compAudioEl = null;
+          if (typeof onEnded === "function") onEnded();
+        });
+      }
     }
     return aud;
   }
