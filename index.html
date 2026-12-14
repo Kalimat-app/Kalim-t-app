@@ -2397,6 +2397,10 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       // Only reveal the Turkish meaning and explanation here; do not play the catchphrase.
       state.revealed = true;
       renderLearnView();
+      if (document.body && document.body.classList.contains("tevhid-cocuk-mode") && state.direction === "ar-tr" && state.queue.length > 0) {
+        const item = VOCAB.find(v => v.id === state.queue[0].id);
+        if (item) speakTurkishExplanation(item);
+      }
     });
 
     let isSpeaking = false;
@@ -2404,30 +2408,24 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
     let currentAudio = null;
     let currentAudioUrl = null;
     const KELIMO_SILENT_WAV = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
-    window._kelimoMainAudio = window._kelimoMainAudio || new Audio();
-    window._kelimoCompAudio = window._kelimoCompAudio || new Audio();
+    window._kelimoSharedAudio = window._kelimoSharedAudio || new Audio();
     window.unlockKelimoAudio = function() {
-      [window._kelimoMainAudio, window._kelimoCompAudio].forEach(el => {
-        if (!el || el._kelimoUnlocked) return;
-        try {
-          el.muted = true;
-          el.src = KELIMO_SILENT_WAV;
-          const p = el.play();
-          if (p && typeof p.then === "function") {
-            p.then(() => {
-              if (!el._kelimoActivePlayback && el.src === KELIMO_SILENT_WAV) {
-                el.pause();
-                el.currentTime = 0;
-              }
-              el.muted = false;
-              el._kelimoUnlocked = true;
-            }).catch(() => { el.muted = false; });
-          } else {
-            el.muted = false;
+      const el = window._kelimoSharedAudio;
+      if (!el || el._kelimoUnlocked || el._kelimoActivePlayback) return;
+      try {
+        el.src = KELIMO_SILENT_WAV;
+        const p = el.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            if (!el._kelimoActivePlayback && el.src === KELIMO_SILENT_WAV) {
+              try { el.pause(); } catch (e) {}
+            }
             el._kelimoUnlocked = true;
-          }
-        } catch (e) { el.muted = false; }
-      });
+          }).catch(() => {});
+        } else {
+          el._kelimoUnlocked = true;
+        }
+      } catch (e) {}
     };
     ["pointerdown", "touchstart", "click"].forEach(evt => {
       document.addEventListener(evt, () => { try { window.unlockKelimoAudio(); } catch (e) {} }, { capture: true, passive: true });
@@ -2480,7 +2478,7 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
           currentAudio.onended = null;
           currentAudio.onerror = null;
           currentAudio.pause();
-          currentAudio.currentTime = 0;
+          if (currentAudio.readyState > 0) currentAudio.currentTime = 0;
           currentAudio._kelimoActivePlayback = false;
         } catch(e) {}
         currentAudio = null;
@@ -2744,14 +2742,14 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       stopSpeech();
       updateSpeakButton(true);
       try {
-        const aud = window._kelimoMainAudio || new Audio();
-        window._kelimoMainAudio = aud;
+        const aud = window._kelimoSharedAudio || new Audio();
+        window._kelimoSharedAudio = aud;
         aud._kelimoActivePlayback = true;
         aud.muted = false;
+        aud.volume = 1.0;
         aud.onended = null;
         aud.onerror = null;
         aud.src = dataUri;
-        aud.currentTime = 0;
         currentAudio = aud;
         currentAudio.onended = () => stopSpeech();
         currentAudio.onerror = () => { stopSpeech(); showToast("Gömülü ses oynatılamadı."); };
@@ -3733,22 +3731,9 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
 
     document.getElementById("btn-know").addEventListener("click", () => {
       if (state.queue.length === 0) return;
-      if (document.body && document.body.classList.contains("tevhid-cocuk-mode") && !window._cocukFromVoiceAutoGrade && !window._cocukBypassReactionDelay) {
-        if (window._cocukTransitionLock) return;
-        window._cocukTransitionLock = true;
+      if (document.body && document.body.classList.contains("tevhid-cocuk-mode")) {
         window._kelimoSkipNextGreenAudio = true;
-        triggerHaptic("green");
-        stopSpeech();
-        if (typeof window.playCocukButtonReactionAndWait === "function") {
-          window.playCocukButtonReactionAndWait("green", () => {
-            window._cocukTransitionLock = false;
-            window._cocukBypassReactionDelay = true;
-            document.getElementById("btn-know").click();
-            window._cocukBypassReactionDelay = false;
-          });
-          return;
-        }
-        window._cocukTransitionLock = false;
+        if (typeof window.resetCocukPromptWord === "function") window.resetCocukPromptWord();
       }
       if (voiceAutoGradingPending) cancelVoiceAutoGrade();
       if (window._kelimoSkipNextGreenAudio) {
@@ -3786,22 +3771,9 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
 
     document.getElementById("btn-practice").addEventListener("click", () => {
       if (state.queue.length === 0) return;
-      if (document.body && document.body.classList.contains("tevhid-cocuk-mode") && !window._cocukFromVoiceAutoGrade && !window._cocukBypassReactionDelay) {
-        if (window._cocukTransitionLock) return;
-        window._cocukTransitionLock = true;
+      if (document.body && document.body.classList.contains("tevhid-cocuk-mode")) {
         window._kelimoSkipNextRedAudio = true;
-        triggerHaptic("red");
-        stopSpeech();
-        if (typeof window.playCocukButtonReactionAndWait === "function") {
-          window.playCocukButtonReactionAndWait("red", () => {
-            window._cocukTransitionLock = false;
-            window._cocukBypassReactionDelay = true;
-            document.getElementById("btn-practice").click();
-            window._cocukBypassReactionDelay = false;
-          });
-          return;
-        }
-        window._cocukTransitionLock = false;
+        if (typeof window.resetCocukPromptWord === "function") window.resetCocukPromptWord();
       }
       if (voiceAutoGradingPending) cancelVoiceAutoGrade();
       if (window._kelimoSkipNextRedAudio) {
@@ -5370,7 +5342,7 @@ body.tevhid-cocuk-mode #btn-cocuk-read-done.is-visible { display: inline-flex; a
         compAudioEl.onended = null;
         compAudioEl.onerror = null;
         compAudioEl.pause();
-        compAudioEl.currentTime = 0;
+        if (compAudioEl.readyState > 0) compAudioEl.currentTime = 0;
         compAudioEl._kelimoActivePlayback = false;
       } catch (e) {}
       compAudioEl = null;
@@ -5389,33 +5361,37 @@ body.tevhid-cocuk-mode #btn-cocuk-read-done.is-visible { display: inline-flex; a
     }
     stopCompanionAudio();
     try { if (typeof stopSpeech === "function") stopSpeech(); } catch (e) {}
-    const aud = window._kelimoCompAudio || new Audio();
-    window._kelimoCompAudio = aud;
+    const aud = window._kelimoSharedAudio || new Audio();
+    window._kelimoSharedAudio = aud;
     aud._kelimoActivePlayback = true;
     aud.muted = false;
     aud.volume = 0.94;
     aud.onended = null;
     aud.onerror = null;
     aud.src = uri;
-    aud.currentTime = 0;
     compAudioEl = aud;
-    if (typeof onEnded === "function") {
-      aud.onended = () => {
-        aud.onended = null;
-        aud.onerror = null;
-        if (compAudioEl === aud) compAudioEl = null;
-        onEnded();
-      };
-      aud.onerror = () => {
-        aud.onended = null;
-        aud.onerror = null;
-        if (compAudioEl === aud) compAudioEl = null;
-        onEnded();
-      };
-    }
-    aud.play().catch(() => {
+    aud.onended = () => {
+      aud.onended = null;
+      aud.onerror = null;
+      aud._kelimoActivePlayback = false;
+      if (compAudioEl === aud) compAudioEl = null;
       if (typeof onEnded === "function") onEnded();
-    });
+    };
+    aud.onerror = () => {
+      aud.onended = null;
+      aud.onerror = null;
+      aud._kelimoActivePlayback = false;
+      if (compAudioEl === aud) compAudioEl = null;
+      if (typeof onEnded === "function") onEnded();
+    };
+    const p = aud.play();
+    if (p && typeof p.catch === "function") {
+      p.catch(() => {
+        aud._kelimoActivePlayback = false;
+        if (compAudioEl === aud) compAudioEl = null;
+        if (typeof onEnded === "function") onEnded();
+      });
+    }
     return aud;
   }
 
@@ -5791,6 +5767,11 @@ body.tevhid-cocuk-mode #btn-cocuk-read-done.is-visible { display: inline-flex; a
         updateReadDoneButton();
       });
     }
+
+    window.resetCocukPromptWord = function() {
+      lastPromptedWordId = null;
+    };
+    triggerTwoStepCardPrompt();
   }
 
   if (document.readyState === "loading") {
