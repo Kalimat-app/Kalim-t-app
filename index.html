@@ -3462,9 +3462,17 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       if (!item) return;
 
       if (document.body && document.body.classList.contains("tevhid-cocuk-mode") && state.direction === "ar-tr" && window._cocukWordStep === "read" && !state.revealed) {
+        // Compare the complete recognized Arabic word with the current card.
+        // A non-empty transcript alone must NEVER count as a correct reading.
         const spokenAr = normalizeArabicAnswer(answer);
+        const targetAr = normalizeArabicAnswer(item.ar);
         const fbRead = document.getElementById("voice-answer-feedback");
-        if (spokenAr.length >= 1) {
+
+        // normalizeArabicAnswer removes tashkeel and harmless orthographic variants,
+        // but we require the entire normalized word/phrase to match.
+        const readingIsCorrect = !!spokenAr && !!targetAr && spokenAr === targetAr;
+
+        if (readingIsCorrect) {
           window._cocukWordStep = "meaning";
           const readDoneBtn = document.getElementById("btn-cocuk-read-done");
           if (readDoneBtn) readDoneBtn.classList.remove("is-visible");
@@ -3477,14 +3485,18 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
             window.cocukAdvanceToMeaningStep();
           }
           return;
-        } else {
-          if (fbRead) {
-            fbRead.classList.remove("hidden");
-            fbRead.style.color = "#8c6d23";
-            fbRead.textContent = "Arapça kelimeyi tekrar sesli okuyup mikrofona söyle.";
-          }
-          return;
         }
+
+        // Wrong or incomplete recognition: stay on the Arabic reading step.
+        if (fbRead) {
+          fbRead.classList.remove("hidden");
+          fbRead.style.color = "#991b1b";
+          fbRead.textContent = spokenAr
+            ? `✗ Tam eşleşmedi. Algılanan: „${answer}“. Arapça kelimeyi tekrar oku.`
+            : "Ses net algılanmadı. Arapça kelimeyi tekrar sesli oku.";
+        }
+        window._cocukWordStep = "read";
+        return;
       }
 
       const isCorrect = evaluateSpokenAnswer(answer, item);
@@ -4306,6 +4318,22 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
         triggerHaptic("tap");
         flushPendingBismillah();
         overlay.remove();
+
+        // The child companion must wait until the opening sequence is complete.
+        window._cocukWelcomeDismissed = true;
+        const releasePrompt = () => {
+          if (typeof window.releaseCocukLaunchPrompt === "function") {
+            window.releaseCocukLaunchPrompt();
+          }
+        };
+        const openingAudio = currentAudio;
+        if (openingAudio && !openingAudio.paused && !openingAudio.ended) {
+          openingAudio.addEventListener("ended", releasePrompt, { once: true });
+          // Safety fallback for devices that fail to fire the ended event.
+          setTimeout(releasePrompt, 7000);
+        } else {
+          releasePrompt();
+        }
       };
       overlay.addEventListener("click", dismiss);
     }
@@ -5722,6 +5750,8 @@ body.tevhid-cocuk-mode #btn-cocuk-read-done.is-visible { display: inline-flex; a
 
   function triggerTwoStepCardPrompt() {
     clearTimeout(promptStepTimer);
+    // Do not interrupt the logo/Bismillah/welcome sequence with the lesson prompt.
+    if (!window._cocukLaunchReady) return;
     if (!isCocukMode() || typeof state === "undefined" || !state.queue || state.queue.length === 0) return;
     const modal = document.getElementById("cocuk-stage-levelup-modal");
     if (modal && !modal.classList.contains("hidden")) return;
@@ -5920,6 +5950,12 @@ body.tevhid-cocuk-mode #btn-cocuk-read-done.is-visible { display: inline-flex; a
     window.resetCocukPromptWord = function() {
       lastPromptedWordId = null;
     };
+    window.releaseCocukLaunchPrompt = function() {
+      if (window._cocukLaunchReady) return;
+      window._cocukLaunchReady = true;
+      // Start only after the opening sequence; allow the overview to settle first.
+      setTimeout(() => triggerTwoStepCardPrompt(), 180);
+    };
     triggerTwoStepCardPrompt();
   }
 
@@ -5931,4 +5967,72 @@ body.tevhid-cocuk-mode #btn-cocuk-read-done.is-visible { display: inline-flex; a
 })();
 </script>
 
-</body></html>
+
+<style id="cocuk-companion-clarity-and-prompt-layout">
+/* The character image stays fully opaque: no radial mask eating the hands/body. */
+body.tevhid-cocuk-mode .cocuk-companion-img {
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  opacity: 1 !important;
+  filter: drop-shadow(0 5px 10px rgba(27,67,50,.16)) !important;
+  object-fit: contain !important;
+  object-position: center bottom !important;
+}
+/* A soft halo behind the character, not over the character itself. */
+body.tevhid-cocuk-mode .cocuk-companion-aura-glow {
+  z-index: 0 !important;
+  inset: -10px !important;
+  opacity: .22 !important;
+  background: radial-gradient(ellipse at 50% 58%,
+    rgba(253,224,71,.25) 0%,
+    rgba(110,231,183,.16) 48%,
+    rgba(110,231,183,0) 76%) !important;
+  filter: none !important;
+}
+body.tevhid-cocuk-mode #cocuk-companion-img { z-index: 3 !important; }
+body.tevhid-cocuk-mode .cocuk-companion-nur-face { z-index: 2 !important; opacity: .08 !important; }
+
+/* Put the read-confirmation button on its own centered line beneath the Arabic. */
+body.tevhid-cocuk-mode #card-front-area {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+}
+body.tevhid-cocuk-mode #btn-front-word-audio {
+  align-self: center !important;
+  max-width: 100% !important;
+}
+body.tevhid-cocuk-mode #btn-cocuk-read-done.is-visible {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  align-self: center !important;
+  width: max-content !important;
+  max-width: 100% !important;
+  min-height: 44px !important;
+  margin: 14px auto 2px !important;
+  padding: 10px 18px !important;
+  gap: 8px !important;
+  border: 1.5px solid #80cdb0 !important;
+  border-radius: 14px !important;
+  background: linear-gradient(180deg,#f1fff8 0%,#e3f7ed 100%) !important;
+  color: #174b38 !important;
+  font-size: 14px !important;
+  font-weight: 750 !important;
+  line-height: 1.25 !important;
+  box-shadow: 0 3px 9px rgba(25,95,66,.09) !important;
+  white-space: normal !important;
+  text-align: center !important;
+}
+body.tevhid-cocuk-mode #btn-cocuk-read-done.is-visible:active {
+  transform: translateY(1px) scale(.99) !important;
+}
+@media (max-width: 520px) {
+  body.tevhid-cocuk-mode #btn-cocuk-read-done.is-visible {
+    font-size: 12.5px !important;
+    padding: 9px 12px !important;
+    margin-top: 10px !important;
+  }
+}
+</style>
+\n</body></html>
