@@ -1047,7 +1047,7 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
             <span id="card-lesson-badge" class="bg-emerald-50 text-emerald-800 px-2.5 py-1 rounded-full font-medium">1. Ders · #1</span>
             <span id="card-review-badge" class="hidden bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full font-medium">🔁 Tekrar (İlk Seferde Bilinmeyen)</span>
           </div>
-          <div class="flex items-center gap-2"><span id="card-queue-pos">Pakette 7 kelime kaldı</span><span id="cocuk-daily-countdown-pill" class="cocuk-countdown-pill" title="Sonraki günlük aşamaya kalan süre">🕒 05:00</span><button id="btn-save-word" type="button" class="px-2.5 py-1 rounded-lg border border-stone-200 text-xs text-stone-600 hover:bg-amber-50" aria-pressed="false">☆ Listeme Ekle</button></div>
+          <div class="flex items-center gap-2"><span id="card-queue-pos">Pakette 7 kelime kaldı</span><button id="btn-save-word" type="button" class="px-2.5 py-1 rounded-lg border border-stone-200 text-xs text-stone-600 hover:bg-amber-50" aria-pressed="false">☆ Listeme Ekle</button></div>
         </div>
 
 
@@ -5821,9 +5821,13 @@ body.tevhid-cocuk-mode #btn-cocuk-read-done.is-visible { display: inline-flex; a
         : `${perm.icon} ${perm.title} (${words}/191)`;
     }
     if (auraPill) {
-      auraPill.textContent = daily.tier > 0
-        ? `✨ ${todayMin} dk · ${daily.title}`
-        : `✨ ${todayMin} dk`;
+      if (typeof window.formatCocukAuraPill === "function") {
+        auraPill.textContent = window.formatCocukAuraPill();
+      } else {
+        auraPill.textContent = daily.tier > 0
+          ? `✨ ${todayMin} dk · ${daily.title}`
+          : `✨ ${todayMin} dk`;
+      }
     }
 
     if (reactionResetTimer) clearTimeout(reactionResetTimer);
@@ -7067,10 +7071,7 @@ body.tevhid-cocuk-mode #kelimo-welcome-card > div[style*="background"] {
 <script id="cocuk-hud-and-veil-script">
 (function() {
   var TIER_MINS = [5, 10, 15, 30, 45, 60];
-  function updateCocukHud() {
-    if (!document.body || !document.body.classList.contains('tevhid-cocuk-mode')) return;
-    // 1. Live countdown to next daily aura tier
-    var cdEl = document.getElementById('cocuk-daily-countdown-pill');
+  function getTodaySec() {
     var todaySec = 0;
     try {
       if (typeof studyTimeState !== 'undefined' && studyTimeState && typeof studyTimeState.todaySec === 'number') {
@@ -7079,19 +7080,30 @@ body.tevhid-cocuk-mode #kelimo-welcome-card > div[style*="background"] {
         todaySec = (getStudyTimeStats().todayMin || 0) * 60;
       }
     } catch (e) {}
-    if (cdEl) {
-      var nextMin = null;
-      for (var i = 0; i < TIER_MINS.length; i++) {
-        if (todaySec < TIER_MINS[i] * 60) { nextMin = TIER_MINS[i]; break; }
-      }
-      if (nextMin === null) {
-        cdEl.textContent = '✨ Zirve';
-      } else {
-        var rem = Math.max(0, nextMin * 60 - Math.floor(todaySec));
-        var mm = String(Math.floor(rem / 60)).padStart(2, '0');
-        var ss = String(rem % 60).padStart(2, '0');
-        cdEl.textContent = '🕒 ' + mm + ':' + ss;
-      }
+    return todaySec;
+  }
+  window.formatCocukAuraPill = function() {
+    var todaySec = getTodaySec();
+    var mins = Math.floor(todaySec / 60);
+    var nextMin = null;
+    for (var i = 0; i < TIER_MINS.length; i++) {
+      if (todaySec < TIER_MINS[i] * 60) { nextMin = TIER_MINS[i]; break; }
+    }
+    if (nextMin === null) {
+      return '✨ ' + mins + ' dk · Zirve';
+    }
+    var rem = Math.max(0, nextMin * 60 - Math.floor(todaySec));
+    var mm = String(Math.floor(rem / 60)).padStart(2, '0');
+    var ss = String(rem % 60).padStart(2, '0');
+    return '✨ ' + mins + ' dk · ⏳ ' + mm + ':' + ss + ' → ' + nextMin + ' dk';
+  };
+  function updateCocukHud() {
+    if (!document.body || !document.body.classList.contains('tevhid-cocuk-mode')) return;
+    // 1. Combined Aura + Countdown pill below avatar
+    var auraEl = document.getElementById('cocuk-companion-aura-pill');
+    if (auraEl) {
+      auraEl.textContent = window.formatCocukAuraPill();
+      auraEl.title = 'Bugünkü çalışma süren ve sonraki aura seviyesine kalan süre';
     }
     // 2. Live SKOR derived from mastered words + daily study minutes
     var skEl = document.getElementById('cocuk-skor-pill');
@@ -7103,11 +7115,11 @@ body.tevhid-cocuk-mode #kelimo-welcome-card > div[style*="background"] {
       var skor = (words * 20) + (mins * 5);
       skEl.textContent = '⭐ SKOR ' + skor;
     }
-    // 3. Switch scenic background smoothly between daytime hills/clouds/bubbles & starry night/moon/clouds/bubbles
+    // 3. Switch scenic background smoothly at 15+ min
     var sceneA = document.getElementById('cocuk-scene-a');
     var sceneB = document.getElementById('cocuk-scene-b');
     if (sceneA && sceneB) {
-      var useNight = (Math.floor(todaySec / 60) >= 15);
+      var useNight = (Math.floor(getTodaySec() / 60) >= 15);
       sceneA.style.display = useNight ? 'none' : 'block';
       sceneB.style.display = useNight ? 'block' : 'none';
     }
