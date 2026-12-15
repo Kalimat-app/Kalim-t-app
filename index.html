@@ -2957,19 +2957,21 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
         let selectedVoice = null;
         if (lang === "ar") {
           const prefId = document.getElementById("device-ar-voice")?.value || voicePrefs.deviceArVoice;
-          selectedVoice = voices.find(v => (v.voiceURI || v.name) === prefId)
+          const preferredArabicVoice = voices.find(v => (v.voiceURI || v.name) === prefId && scoreArabicVoice(v) >= 0);
+          selectedVoice = preferredArabicVoice
             || voices.map(v => ({v, score: scoreArabicVoice(v)})).filter(x => x.score >= 0).sort((a,b) => b.score-a.score)[0]?.v;
           utter.lang = (selectedVoice && selectedVoice.lang) || "ar-SA";
-          utter.rate = 0.88;
+          utter.rate = 0.92;
         } else {
           const prefId = document.getElementById("device-tr-voice")?.value || voicePrefs.deviceTrVoice;
-          selectedVoice = voices.find(v => (v.voiceURI || v.name) === prefId)
+          const preferredTurkishVoice = voices.find(v => (v.voiceURI || v.name) === prefId && scoreTurkishVoice(v) >= 0);
+          selectedVoice = preferredTurkishVoice
             || voices.map(v => ({v, score: scoreTurkishVoice(v)})).filter(x => x.score >= 0).sort((a,b) => b.score-a.score)[0]?.v;
           utter.lang = (selectedVoice && selectedVoice.lang) || "tr-TR";
-          utter.rate = 0.91;
+          utter.rate = 0.92;
         }
         if (selectedVoice) utter.voice = selectedVoice;
-        utter.pitch = 1.16;
+        utter.pitch = 0.98;
         utter.onend = () => {
           updateSpeakButton(false);
           if (typeof onDone === "function") onDone();
@@ -3566,7 +3568,7 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
             };
             // The companion explicitly promises a retry, then asks for the
             // next card now. The missed card remains queued for later review.
-            const retryMessage = "Sorun değil! Bu kelimeyi birazdan tekrar deneyeceğiz. Ama önce sıradaki kelimeyi oku.";
+            const retryMessage = "Sorun değil! Bu kelimeyi birazdan tekrar deneyeceğiz. Şimdi lütfen bir sonraki kelimeyi oku.";
             if (typeof window.speakCocukNarration === "function") {
               window.speakCocukNarration(retryMessage, "tr", advanceToNext);
               // Safety net for browsers whose speech engine omits onend.
@@ -6317,28 +6319,20 @@ body.tevhid-cocuk-mode #cocuk-companion-img { position:relative !important; z-in
 </style>
 
 
-<style id="cocuk-final-full-body-child-voice-and-retry-flow">
+
+<style id="cocuk-fit-whole-character-without-enlarging">
 @media (max-width: 700px) {
-  body.tevhid-cocuk-mode .cocuk-quiz-hero {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: flex-start !important;
-    gap: 10px !important;
-    padding: 8px 4px 4px !important;
-  }
   body.tevhid-cocuk-mode #cocuk-companion-stage {
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
-    flex: 0 0 auto !important;
-    align-self: stretch !important;
+    width: 218px !important;
+    min-width: 218px !important;
+    max-width: 218px !important;
+    flex: 0 0 218px !important;
     overflow: visible !important;
   }
   body.tevhid-cocuk-mode .cocuk-companion-avatar-wrap {
     width: 100% !important;
-    height: 540px !important;
-    min-height: 540px !important;
+    height: 410px !important;
+    min-height: 410px !important;
     overflow: visible !important;
     display: flex !important;
     align-items: flex-end !important;
@@ -6347,9 +6341,9 @@ body.tevhid-cocuk-mode #cocuk-companion-img { position:relative !important; z-in
   body.tevhid-cocuk-mode #cocuk-companion-img,
   body.tevhid-cocuk-mode .cocuk-companion-img {
     display: block !important;
-    width: auto !important;
+    width: 100% !important;
     height: 100% !important;
-    max-width: min(100%, 310px) !important;
+    max-width: 100% !important;
     max-height: 100% !important;
     min-width: 0 !important;
     min-height: 0 !important;
@@ -6360,16 +6354,11 @@ body.tevhid-cocuk-mode #cocuk-companion-img { position:relative !important; z-in
     mask-image: none !important;
     opacity: 1 !important;
   }
-  body.tevhid-cocuk-mode #card-front-area {
-    width: 100% !important;
-    flex: 0 0 auto !important;
-    align-items: center !important;
-  }
 }
-@media (max-width: 420px) {
+@media (min-width: 421px) and (max-width: 700px) {
   body.tevhid-cocuk-mode .cocuk-companion-avatar-wrap {
-    height: 510px !important;
-    min-height: 510px !important;
+    height: 430px !important;
+    min-height: 430px !important;
   }
 }
 </style>
