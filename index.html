@@ -1038,6 +1038,13 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
 
       <!-- Flashcard Area -->
       <div id="flashcard-container" class="bg-white rounded-2xl border border-stone-200 card-shadow p-6 sm:p-8 text-center space-y-6" style="width: 100%; max-width: none;">
+        <div id="tevhid-mushaf-seal" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="22" height="22">
+            <path d="M32 4.5 L35.2 8.8 L32 13.1 L28.8 8.8 Z" fill="#8d7433"/>
+            <path d="M30.3 18 L24.6 23.6 Q22.6 25.6 22.6 28.4 L22.6 56 L29.8 51.4 L29.8 20.6 Z" fill="#b59636"/>
+            <path d="M33.7 18 L39.4 23.6 Q41.4 25.6 41.4 28.4 L41.4 56 L34.2 51.4 L34.2 20.6 Z" fill="#b59636"/>
+          </svg>
+        </div>
         <div id="card-top-bar" class="flex items-center justify-between text-xs text-stone-400">
           <div class="flex items-center gap-2">
             <span id="card-lesson-badge" class="bg-emerald-50 text-emerald-800 px-2.5 py-1 rounded-full font-medium">1. Ders · #1</span>
@@ -1096,6 +1103,7 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
             <div class="cocuk-companion-letters" aria-hidden="true">
               <span>أ</span><span>ب</span><span>ج</span><span>م</span><span>ن</span><span>ي</span>
             </div>
+            <div id="cocuk-chest-emblem-glow" class="cocuk-chest-emblem-glow" aria-hidden="true"></div>
             <img id="cocuk-companion-img" class="cocuk-companion-img" alt="Kalimāt Öğrenme Arkadaşı" src="" />
           </div>
           <div class="cocuk-companion-badges">
@@ -6831,6 +6839,124 @@ body.tevhid-cocuk-mode #flashcard-container #card-front-main:not(.kelimo-front-t
   }
   document.addEventListener('click', tryFS, { passive: true, capture: true });
   document.addEventListener('touchend', tryFS, { passive: true, capture: true });
+})();
+</script>
+<style id="tevhid-signature-identity">
+/* Tevhid UI (Adult): Calm Ivory Parchment, Rub-el-Hizb Corner Ornaments & Kalimāt Bookmark Seal */
+body:not(.tevhid-cocuk-mode) #flashcard-container {
+  position: relative !important;
+  background: radial-gradient(ellipse at 50% 35%, #fffdf8 0%, #fcf8ee 70%, #f6efe0 100%) !important;
+  border: 1.5px solid rgba(181, 150, 54, 0.34) !important;
+  box-shadow: 0 10px 30px rgba(27, 67, 50, 0.06), inset 0 0 0 4px rgba(181, 150, 54, 0.08) !important;
+}
+body:not(.tevhid-cocuk-mode) #flashcard-container::before,
+body:not(.tevhid-cocuk-mode) #flashcard-container::after {
+  content: "" !important;
+  position: absolute !important;
+  width: 26px !important;
+  height: 26px !important;
+  pointer-events: none !important;
+  opacity: 0.28 !important;
+  background-repeat: no-repeat !important;
+  background-size: contain !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='6' width='20' height='20' fill='none' stroke='%239b7e28' stroke-width='1.5'/%3E%3Crect x='6' y='6' width='20' height='20' fill='none' stroke='%23064e3b' stroke-width='1.5' transform='rotate(45 16 16)'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23b59636'/%3E%3C/svg%3E") !important;
+}
+body:not(.tevhid-cocuk-mode) #flashcard-container::before { top: 10px !important; left: 10px !important; }
+body:not(.tevhid-cocuk-mode) #flashcard-container::after  { bottom: 10px !important; right: 10px !important; }
+
+#tevhid-mushaf-seal {
+  display: none;
+}
+body:not(.tevhid-cocuk-mode) #tevhid-mushaf-seal {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 34px;
+  height: 28px;
+  background: linear-gradient(180deg, #fffdf7 0%, #f5ebd2 100%);
+  border: 1.5px solid rgba(181, 150, 54, 0.45);
+  border-radius: 0 0 12px 12px;
+  box-shadow: 0 3px 10px rgba(141, 116, 51, 0.16);
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* Tevhid Çocuk UI: Glowing Chest Emblem Heart-Badge */
+body.tevhid-cocuk-mode .cocuk-chest-emblem-glow {
+  position: absolute !important;
+  left: 50% !important;
+  top: 43% !important;
+  width: 34px !important;
+  height: 34px !important;
+  transform: translate(-50%, -50%) scale(0.9);
+  border-radius: 999px !important;
+  z-index: 6 !important;
+  pointer-events: none !important;
+  opacity: 0.35;
+  background: radial-gradient(circle, rgba(254, 240, 138, 0.92) 0%, rgba(234, 179, 8, 0.36) 48%, transparent 74%) !important;
+  transition: transform 0.35s ease, opacity 0.35s ease !important;
+}
+@keyframes cocukChestBurst {
+  0%   { transform: translate(-50%, -50%) scale(0.85); opacity: 0.4; }
+  40%  { transform: translate(-50%, -50%) scale(2.15); opacity: 1.0; }
+  100% { transform: translate(-50%, -50%) scale(0.95); opacity: 0.35; }
+}
+body.tevhid-cocuk-mode .cocuk-chest-emblem-glow.is-pulse {
+  animation: cocukChestBurst 0.95s ease-out forwards !important;
+}
+</style>
+<script id="tevhid-signature-script">
+(function() {
+  // Hook launchCocukCelebration to also pulse the boy's chest emblem
+  var origCeleb = window.launchCocukCelebration;
+  if (typeof origCeleb === 'function') {
+    window.launchCocukCelebration = function(kind) {
+      try {
+        var cg = document.getElementById('cocuk-chest-emblem-glow');
+        if (cg) {
+          cg.classList.remove('is-pulse');
+          void cg.offsetWidth;
+          cg.classList.add('is-pulse');
+        }
+      } catch (e) {}
+      return origCeleb.apply(this, arguments);
+    };
+  }
+
+  // Calm plucked-string / oud-like chime for Adult Tevhid UI when marking a card known
+  function playTevhidCalmChime() {
+    try {
+      if (document.body && document.body.classList.contains('tevhid-cocuk-mode')) return;
+      if (typeof voiceEnabled !== 'undefined' && !voiceEnabled) return;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      var ctx = window._tevhidAudioCtx || (window._tevhidAudioCtx = new AC());
+      if (ctx.state === 'suspended') ctx.resume();
+      var now = ctx.currentTime;
+      [293.66, 440.0, 587.33].forEach(function(freq, idx) {
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.065);
+        gain.gain.setValueAtTime(0.0001, now + idx * 0.065);
+        gain.gain.linearRampToValueAtTime(0.055, now + idx * 0.065 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.065 + 0.55);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.065);
+        osc.stop(now + idx * 0.065 + 0.6);
+      });
+    } catch (e) {}
+  }
+
+  document.addEventListener('click', function(ev) {
+    var t = ev.target && ev.target.closest ? ev.target.closest('#btn-know') : null;
+    if (t) playTevhidCalmChime();
+  }, true);
 })();
 </script>
 </body></html>
