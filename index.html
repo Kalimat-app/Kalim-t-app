@@ -1070,7 +1070,7 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
             <svg class="kelimo-wave-icon kelimo-wave-lg" viewBox="0 0 24 20" aria-hidden="true"><rect x="2" y="5" width="3.2" height="10" rx="1.6" fill="currentColor"></rect><rect x="7.4" y="1.5" width="3.2" height="17" rx="1.6" fill="currentColor"></rect><rect x="12.8" y="4" width="3.2" height="12" rx="1.6" fill="currentColor"></rect><rect x="18.2" y="6.8" width="3.2" height="6.4" rx="1.6" fill="currentColor"></rect></svg>
           </button>
           <div id="card-front-sub" class="text-sm text-stone-500 font-medium hidden"></div>
-          <button id="btn-cocuk-read-done" type="button">Okudum, Anlamını Sor →</button>
+          <button id="btn-cocuk-read-done" type="button">Okudum</button>
         </div>
       </div>
 
@@ -5791,23 +5791,27 @@ body.tevhid-cocuk-mode #btn-cocuk-read-done.is-visible { display: inline-flex; a
       clipKey = redClips[redReactionIndex % redClips.length];
       redReactionIndex++;
     }
+    // Queue the next-word prompt only after the reaction clip has actually
+    // finished. A fixed 3-second fallback caused long clips to overlap the
+    // next reading prompt on slower devices.
     let finished = false;
     const finish = () => {
       if (finished) return;
       finished = true;
       if (typeof onDone === "function") onDone();
     };
-    const fallback = setTimeout(finish, 3000);
-    playCompanionClip(clipKey, () => {
-      clearTimeout(fallback);
-      finish();
-    });
+    playCompanionClip(clipKey, finish);
   };
 
   function triggerTwoStepCardPrompt() {
     clearTimeout(promptStepTimer);
     // Do not interrupt the logo/Bismillah/welcome sequence with the lesson prompt.
     if (!window._cocukLaunchReady) return;
+    // Never start the next card's voice prompt over a green/red reaction.
+    if (compAudioEl && !compAudioEl.paused && !compAudioEl.ended) {
+      promptStepTimer = setTimeout(() => triggerTwoStepCardPrompt(), 180);
+      return;
+    }
     if (!isCocukMode() || typeof state === "undefined" || !state.queue || state.queue.length === 0) return;
     const modal = document.getElementById("cocuk-stage-levelup-modal");
     if (modal && !modal.classList.contains("hidden")) return;
