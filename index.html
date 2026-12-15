@@ -7080,6 +7080,59 @@ body.tevhid-cocuk-mode #cocuk-companion-stage {
   padding-top: 0 !important;
   margin-top: -4px !important;
 }
+
+/* 1. Saubere Trennung zwischen Fortschrittsfeld und Karte (ohne 8px-Bodenschatten) */
+body.tevhid-cocuk-mode #progress-overview {
+  box-shadow: 0 6px 18px rgba(27, 67, 50, 0.08) !important;
+  padding: 8px 12px !important;
+}
+body.tevhid-cocuk-mode #progress-overview > .kelimo-progress-grid {
+  row-gap: 7px !important;
+}
+body.tevhid-cocuk-mode #view-learn > .bg-white.rounded-xl {
+  margin-bottom: 14px !important;
+}
+body.tevhid-cocuk-mode #flashcard-container {
+  margin-top: 14px !important;
+  padding: 8px 12px 10px !important;
+}
+
+/* 2. Alles kompakt nach oben schieben, damit Mikrofon-Button direkt sichtbar ist */
+body.tevhid-cocuk-mode #kelimo-main-header {
+  padding-top: 6px !important;
+  padding-bottom: 8px !important;
+}
+body.tevhid-cocuk-mode #kelimo-main-header #app-logo-secret-trigger {
+  width: 44px !important;
+  height: 44px !important;
+  margin-bottom: 2px !important;
+}
+body.tevhid-cocuk-mode #kelimo-main-header h1 {
+  font-size: 1.35rem !important;
+  line-height: 1.15 !important;
+  margin-bottom: 2px !important;
+}
+body.tevhid-cocuk-mode #kelimo-main-header p {
+  font-size: 0.78rem !important;
+  margin-bottom: 6px !important;
+}
+body.tevhid-cocuk-mode main,
+body.tevhid-cocuk-mode #app-container {
+  padding-top: 8px !important;
+}
+body.tevhid-cocuk-mode .cocuk-quiz-hero {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+body.tevhid-cocuk-mode #cocuk-companion-img {
+  height: clamp(150px, 24vh, 210px) !important;
+}
+body.tevhid-cocuk-mode #card-front-area {
+  padding-top: 2px !important;
+  padding-bottom: 4px !important;
+}
 </style>
 <script id="cocuk-hud-and-veil-script">
 (function() {
