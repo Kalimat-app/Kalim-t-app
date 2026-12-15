@@ -7028,6 +7028,41 @@ body.tevhid-cocuk-mode .cocuk-skor-pill {
   font-variant-numeric: tabular-nums;
   box-shadow: 0 3px 10px rgba(217, 155, 56, 0.14);
 }
+
+/* Header, Erfolgsuebersicht & Start-Vorschau (Welcome Card) im Glas-Look */
+body.tevhid-cocuk-mode #kelimo-main-header {
+  background: rgba(255, 252, 246, 0.34) !important;
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.58) !important;
+  box-shadow: 0 4px 16px rgba(27, 67, 50, 0.06) !important;
+}
+body.tevhid-cocuk-mode #kelimo-achievements,
+body.tevhid-cocuk-mode #kelimo-main-menu,
+body.tevhid-cocuk-mode .bg-white.rounded-2xl {
+  background: rgba(255, 252, 246, 0.42) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.75) !important;
+  box-shadow: inset 0 0 32px rgba(255, 255, 255, 0.38), 0 12px 30px rgba(27, 67, 50, 0.10) !important;
+}
+body.tevhid-cocuk-mode #kelimo-achievements #kelimo-badges > div,
+body.tevhid-cocuk-mode #kelimo-achievements #kelimo-time-badges > div {
+  background: rgba(255, 255, 255, 0.46) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.72) !important;
+}
+body.tevhid-cocuk-mode #kelimo-welcome-overlay {
+  background: rgba(20, 32, 26, 0.22) !important;
+  backdrop-filter: blur(4px) !important;
+  -webkit-backdrop-filter: blur(4px) !important;
+}
+body.tevhid-cocuk-mode #kelimo-welcome-card {
+  background: rgba(255, 252, 246, 0.52) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.78) !important;
+  box-shadow: 0 20px 50px rgba(27, 67, 50, 0.16) !important;
+}
+body.tevhid-cocuk-mode #kelimo-welcome-card > div[style*="background"] {
+  background: rgba(255, 255, 255, 0.46) !important;
+  border-color: rgba(255, 255, 255, 0.70) !important;
+}
 </style>
 <script id="cocuk-hud-and-veil-script">
 (function() {
