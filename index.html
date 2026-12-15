@@ -2851,7 +2851,7 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       }
       utter.onend = () => updateSpeakButton(false);
       utter.onerror = () => { updateSpeakButton(false); showToast("Cihaz sesli okuma başlatılamadı."); };
-      if (document.body && document.body.classList.contains("tevhid-cocuk-mode")) { utter.pitch = 1.32; utter.rate = Math.max(0.95, utter.rate || 1.0); }
+      if (document.body && document.body.classList.contains("tevhid-cocuk-mode")) { utter.pitch = 0.96; utter.rate = Math.min(0.94, utter.rate || 0.92); }
         window.speechSynthesis.speak(utter);
     }
 
@@ -2871,8 +2871,8 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
         ? (document.getElementById("openai-ar-voice")?.value || voicePrefs.openaiArVoice || "onyx")
         : (document.getElementById("openai-tr-voice")?.value || voicePrefs.openaiTrVoice || "echo");
       const instructions = lang === "ar"
-        ? "Speak with a warm, natural, human male voice in clear classical Modern Standard Arabic (Fusha) with accurate diacritics, natural breathing, and no robotic cadence."
-        : "Speak with a warm, natural, human male voice in fluent standard Turkish, with natural intonation and no robotic tone.";
+        ? "Use a warm, calm, slightly low-pitched adult male voice. Speak clear classical Modern Standard Arabic (Fusha), accurately and naturally. Close-mic studio sound: dry, clean, intimate, with no room sound, no echo, no reverb, no doubled voice, and no background noise."
+        : "Use a warm, calm, slightly low-pitched adult male voice. Speak fluent standard Turkish with natural intonation. Close-mic studio sound: dry, clean, intimate, with no room sound, no echo, no reverb, no doubled voice, and no background noise.";
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 15000);
       try {
@@ -3462,40 +3462,70 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       if (!item) return;
 
       if (document.body && document.body.classList.contains("tevhid-cocuk-mode") && state.direction === "ar-tr" && window._cocukWordStep === "read" && !state.revealed) {
-        // Compare the complete recognized Arabic word with the current card.
-        // A non-empty transcript alone must NEVER count as a correct reading.
         const spokenAr = normalizeArabicAnswer(answer);
         const targetAr = normalizeArabicAnswer(item.ar);
         const fbRead = document.getElementById("voice-answer-feedback");
-
-        // normalizeArabicAnswer removes tashkeel and harmless orthographic variants,
-        // but we require the entire normalized word/phrase to match.
+        const readDoneBtn = document.getElementById("btn-cocuk-read-done");
         const readingIsCorrect = !!spokenAr && !!targetAr && spokenAr === targetAr;
 
         if (readingIsCorrect) {
           window._cocukWordStep = "meaning";
-          const readDoneBtn = document.getElementById("btn-cocuk-read-done");
           if (readDoneBtn) readDoneBtn.classList.remove("is-visible");
           if (fbRead) {
             fbRead.classList.remove("hidden");
             fbRead.style.color = "#166534";
             fbRead.textContent = "✓ Harika okudun! Şimdi Türkçe anlamını söyle.";
           }
-          if (typeof window.cocukAdvanceToMeaningStep === "function") {
-            window.cocukAdvanceToMeaningStep();
-          }
+          if (typeof window.cocukAdvanceToMeaningStep === "function") window.cocukAdvanceToMeaningStep();
           return;
         }
 
-        // Wrong or incomplete recognition: stay on the Arabic reading step.
+        // Incorrect reading: react visibly, pronounce the correct Arabic word,
+        // then move this card to the end of the batch for a later retry.
+        if (readDoneBtn) readDoneBtn.classList.remove("is-visible");
         if (fbRead) {
           fbRead.classList.remove("hidden");
           fbRead.style.color = "#991b1b";
           fbRead.textContent = spokenAr
-            ? `✗ Tam eşleşmedi. Algılanan: „${answer}“. Arapça kelimeyi tekrar oku.`
-            : "Ses net algılanmadı. Arapça kelimeyi tekrar sesli oku.";
+            ? `✗ Henüz doğru değil. Algılanan: “${answer}”. Doğru telaffuzu dinle; bu kelime sonra tekrar gelecek.`
+            : "✗ Ses net algılanmadı. Doğru telaffuzu dinle; bu kelime sonra tekrar gelecek.";
         }
         window._cocukWordStep = "read";
+        if (typeof window.playCocukReactionThenExplain === "function") {
+          window.playCocukReactionThenExplain(false, () => {
+            try { speakArabicWord(item); } catch (e) {}
+            const spokenAudio = currentAudio;
+            let advanced = false;
+            const advanceToNext = () => {
+              if (advanced) return;
+              advanced = true;
+              if (!state.queue.length || state.queue[0].id !== item.id) return;
+              const missed = state.queue.shift();
+              if (state.direction === "ar-tr") {
+                state.masteredArTr = state.masteredArTr.filter(x => x !== item.id);
+                if (!state.unknownArTr.includes(item.id)) state.unknownArTr.push(item.id);
+                if (!state.everMissedArTr.includes(item.id)) state.everMissedArTr.push(item.id);
+              }
+              state.queue.push({ id: missed.id, isReview: false });
+              state.revealed = false;
+              saveState();
+              renderAll();
+            };
+            if (spokenAudio && typeof spokenAudio.addEventListener === "function") {
+              spokenAudio.addEventListener("ended", advanceToNext, { once: true });
+              spokenAudio.addEventListener("error", advanceToNext, { once: true });
+              setTimeout(advanceToNext, 9000);
+            } else {
+              setTimeout(advanceToNext, 1800);
+            }
+          });
+        } else {
+          const missed = state.queue.shift();
+          state.queue.push({ id: missed.id, isReview: false });
+          state.revealed = false;
+          saveState();
+          renderAll();
+        }
         return;
       }
 
@@ -3672,6 +3702,16 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
 
           if (voiceAutoGradeAudioEnded && !anyPaused && !inGrace) {
             if (progressFill) progressFill.style.width = "100%";
+            if (isCocukActive) {
+              // Keep the green/red result card visible until the child taps İleri.
+              clearTimeout(voiceAutoGradeTimer);
+              voiceAutoGradingPending = false;
+              voiceAutoGradePaused = false;
+              voiceAutoGradeTrackedAudio = null;
+              voiceAutoGradeRaf = null;
+              voiceTranscript = "";
+              return;
+            }
             cancelVoiceAutoGrade();
             const btn = document.getElementById(isCorrect ? "btn-know" : "btn-practice");
             if (btn) { window._cocukFromVoiceAutoGrade = true; btn.click(); window._cocukFromVoiceAutoGrade = false; }
@@ -3687,6 +3727,16 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
           if (progressFill) progressFill.style.width = pct.toFixed(2) + "%";
 
           if (voiceAutoGradeElapsedMs >= voiceAutoGradeTotalMs && !anyPaused && !inGrace) {
+            if (isCocukActive) {
+              // Leave the result card on screen; manual İleri advances or schedules review.
+              clearTimeout(voiceAutoGradeTimer);
+              voiceAutoGradingPending = false;
+              voiceAutoGradePaused = false;
+              voiceAutoGradeTrackedAudio = null;
+              voiceAutoGradeRaf = null;
+              voiceTranscript = "";
+              return;
+            }
             cancelVoiceAutoGrade();
             const btn = document.getElementById(isCorrect ? "btn-know" : "btn-practice");
             if (btn) { window._cocukFromVoiceAutoGrade = true; btn.click(); window._cocukFromVoiceAutoGrade = false; }
@@ -3893,8 +3943,13 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
           triggerHaptic("tap");
           stopSpeech();
           cancelVoiceAutoGrade();
-          const knowBtn = document.getElementById("btn-know");
-          if (knowBtn) knowBtn.click();
+          const cardBack = document.getElementById("card-back");
+          const isWrong = !!(cardBack && cardBack.classList.contains("kelimo-voice-panel-bad"));
+          const nextAction = document.getElementById(isWrong ? "btn-practice" : "btn-know");
+          if (nextAction) {
+            window._cocukFromVoiceResultNext = true;
+            try { nextAction.click(); } finally { window._cocukFromVoiceResultNext = false; }
+          }
         });
       }
     })();
@@ -5550,7 +5605,8 @@ body.tevhid-cocuk-mode #btn-cocuk-read-done.is-visible { display: inline-flex; a
     }
     stopCompanionAudio();
     try { if (typeof stopSpeech === "function") stopSpeech(); } catch (e) {}
-    const aud = window.playKelimoDataUri ? window.playKelimoDataUri(uri, 0.94) : new Audio(uri);
+    const aud = window.playKelimoDataUri ? window.playKelimoDataUri(uri, 0.82) : new Audio(uri);
+    try { aud.playbackRate = 0.92; } catch (e) {}
     compAudioEl = aud;
     aud.onended = () => {
       if (compAudioEl === aud) compAudioEl = null;
@@ -5624,7 +5680,7 @@ body.tevhid-cocuk-mode #btn-cocuk-read-done.is-visible { display: inline-flex; a
     stageEl.setAttribute("data-daily-tier", String(daily.tier));
 
     const poseState = (reaction === "celebrate" || reaction === "package") ? "celebrate"
-                    : (reaction === "encourage" ? "encourage" : "idle");
+                    : (reaction === "encourage" ? "encourage" : (reaction === "ask" ? "ask" : "idle"));
     stageEl.setAttribute("data-pose", poseState);
 
     const assetKey = getPoseAssetKey(perm.level, reaction);
@@ -5770,6 +5826,8 @@ body.tevhid-cocuk-mode #btn-cocuk-read-done.is-visible { display: inline-flex; a
     updateReadDoneButton();
     if (!canPlayAudio()) return;
 
+    // Reset the companion to its clear asking expression and gesture for every card.
+    if (typeof window.updateCocukCompanion === "function") window.updateCocukCompanion("ask");
     if (state.direction === "ar-tr") {
       const [clipKey, idx] = pickVariedClip("cocuk_read_", 5, lastReadIdx);
       lastReadIdx = idx;
@@ -5809,7 +5867,9 @@ body.tevhid-cocuk-mode #btn-cocuk-read-done.is-visible { display: inline-flex; a
         if (msgEl) msgEl.textContent = perm.desc;
         imgEl.src = COCUK_COMPANION_ASSETS[perm.key] || "";
         modal.classList.remove("hidden");
-        if (typeof launchCocukCelebration === "function") launchCocukCelebration("batch");
+        // A level-up is a voice/visual milestone only. The baby video and its
+        // package-completion sound are reserved for a genuinely completed package.
+        if (typeof window.updateCocukCompanion === "function") window.updateCocukCompanion("celebrate");
         clearTimeout(window._cocukLevelUpTimer);
         window._cocukLevelUpTimer = setTimeout(() => {
           if (!modal.classList.contains("hidden")) {
@@ -5931,10 +5991,39 @@ body.tevhid-cocuk-mode #btn-cocuk-read-done.is-visible { display: inline-flex; a
     if (knowBtn && !knowBtn.dataset.cocukHooked) {
       knowBtn.dataset.cocukHooked = "1";
       knowBtn.addEventListener("click", () => {
-        if (window._cocukTransitionLock) return;
+        if (window._cocukTransitionLock || window._cocukFromVoiceResultNext) return;
+        // Let the core handler update the queue first, then react to the learner's tap.
         setTimeout(() => {
-          window.checkCocukStageLevelUp();
-        }, 40);
+          if (typeof window.playCocukButtonReactionAndWait === "function") {
+            window.playCocukButtonReactionAndWait("green", () => {
+              const didLevelUp = typeof window.checkCocukStageLevelUp === "function"
+                ? window.checkCocukStageLevelUp() : false;
+              if (!didLevelUp) {
+                lastPromptedWordId = null;
+                triggerTwoStepCardPrompt();
+              }
+            });
+          } else if (typeof window.checkCocukStageLevelUp === "function") {
+            window.checkCocukStageLevelUp();
+          }
+        }, 35);
+      });
+    }
+
+    const practiceBtn = document.getElementById("btn-practice");
+    if (practiceBtn && !practiceBtn.dataset.cocukHooked) {
+      practiceBtn.dataset.cocukHooked = "1";
+      practiceBtn.addEventListener("click", () => {
+        if (window._cocukTransitionLock || window._cocukFromVoiceResultNext) return;
+        // Red answer: encourage the child first, then ask for the next queued word.
+        setTimeout(() => {
+          if (typeof window.playCocukButtonReactionAndWait === "function") {
+            window.playCocukButtonReactionAndWait("red", () => {
+              lastPromptedWordId = null;
+              triggerTwoStepCardPrompt();
+            });
+          }
+        }, 35);
       });
     }
 
@@ -6035,4 +6124,139 @@ body.tevhid-cocuk-mode #btn-cocuk-read-done.is-visible:active {
   }
 }
 </style>
-\n</body></html>
+\n
+<style id="cocuk-full-avatar-result-and-audio-fixes">
+body.tevhid-cocuk-mode #cocuk-companion-stage {
+  width: 210px !important;
+  min-width: 190px !important;
+  max-width: 230px !important;
+  overflow: visible !important;
+}
+body.tevhid-cocuk-mode .cocuk-companion-avatar-wrap {
+  width: 100% !important;
+  height: 340px !important;
+  min-height: 340px !important;
+  overflow: visible !important;
+  align-items: flex-end !important;
+}
+body.tevhid-cocuk-mode #cocuk-companion-img,
+body.tevhid-cocuk-mode .cocuk-companion-img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  min-height: 0 !important;
+  object-fit: contain !important;
+  object-position: center bottom !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  opacity: 1 !important;
+  filter: drop-shadow(0 5px 9px rgba(27,67,50,.14)) !important;
+}
+body.tevhid-cocuk-mode .cocuk-companion-aura-glow {
+  z-index: 0 !important;
+  inset: 2% -8% 0 !important;
+  opacity: .16 !important;
+  filter: none !important;
+}
+body.tevhid-cocuk-mode .cocuk-companion-nur-face { z-index: 1 !important; opacity: .05 !important; }
+#cocuk-companion-stage[data-pose="ask"] .cocuk-companion-img {
+  animation: companionAskGesture 1.05s ease-in-out 1 !important;
+}
+@keyframes companionAskGesture {
+  0%,100% { transform: translateY(0) rotate(0) scale(1); }
+  22% { transform: translateY(-5px) rotate(-2deg) scale(1.015); }
+  48% { transform: translateY(0) rotate(2deg) scale(1.01); }
+  72% { transform: translateY(-3px) rotate(0) scale(1.01); }
+}
+#card-back.kelimo-voice-panel-bad #btn-voice-next {
+  display: inline-flex !important;
+  background: rgba(185,28,28,.10) !important;
+  border-color: rgba(185,28,28,.34) !important;
+  color: #991b1b !important;
+}
+#card-back.kelimo-voice-panel-ok #btn-voice-next { display: inline-flex !important; }
+@media (max-width: 520px) {
+  body.tevhid-cocuk-mode #cocuk-companion-stage {
+    width: 42% !important;
+    min-width: 148px !important;
+    max-width: 184px !important;
+  }
+  body.tevhid-cocuk-mode .cocuk-companion-avatar-wrap {
+    height: 300px !important;
+    min-height: 300px !important;
+  }
+}
+</style>
+
+
+<style id="cocuk-avatar-full-body-and-button-reactions-v2">
+/* Give the transparent full-body character enough real layout space. */
+body.tevhid-cocuk-mode #cocuk-companion-stage {
+  width: 270px !important;
+  min-width: 240px !important;
+  max-width: 300px !important;
+  flex: 0 0 270px !important;
+  overflow: visible !important;
+}
+body.tevhid-cocuk-mode .cocuk-companion-avatar-wrap {
+  width: 100% !important;
+  height: 470px !important;
+  min-height: 470px !important;
+  overflow: visible !important;
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: center !important;
+}
+body.tevhid-cocuk-mode #cocuk-companion-img,
+body.tevhid-cocuk-mode .cocuk-companion-img {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  object-fit: contain !important;
+  object-position: center bottom !important;
+  transform-origin: center bottom !important;
+  clip-path: none !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  opacity: 1 !important;
+}
+body.tevhid-cocuk-mode .cocuk-companion-aura-glow {
+  pointer-events: none !important;
+  z-index: 0 !important;
+  inset: 4% -4% 0 !important;
+  opacity: .12 !important;
+}
+body.tevhid-cocuk-mode .cocuk-companion-nur-face { pointer-events:none !important; z-index:1 !important; opacity:.035 !important; }
+body.tevhid-cocuk-mode #cocuk-companion-img { position:relative !important; z-index:3 !important; }
+@media (max-width: 700px) {
+  body.tevhid-cocuk-mode #cocuk-companion-stage {
+    width: min(54vw, 250px) !important;
+    min-width: 190px !important;
+    max-width: 250px !important;
+    flex-basis: min(54vw, 250px) !important;
+  }
+  body.tevhid-cocuk-mode .cocuk-companion-avatar-wrap {
+    height: 430px !important;
+    min-height: 430px !important;
+  }
+}
+@media (max-width: 420px) {
+  body.tevhid-cocuk-mode #cocuk-companion-stage {
+    width: 218px !important;
+    min-width: 218px !important;
+    max-width: 218px !important;
+    flex-basis: 218px !important;
+  }
+  body.tevhid-cocuk-mode .cocuk-companion-avatar-wrap {
+    height: 410px !important;
+    min-height: 410px !important;
+  }
+}
+</style>
+
+</body></html>
