@@ -2939,8 +2939,59 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       if (!item) return;
       aiSpeak(`${item.meaning}. ${item.ctx}`, "tr", item.id);
     }
+    window.speakCocukNarration = function(textToRead, lang, onDone) {
+      if (!textToRead) {
+        if (typeof onDone === "function") onDone();
+        return;
+      }
+      // Use the device speech engine in child mode so the normal adult male
+      // prerecorded KELIMO_AUDIO track is never selected for the avatar.
+      if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+        if (typeof onDone === "function") onDone();
+        return;
+      }
+      try {
+        stopSpeech();
+        const utter = new SpeechSynthesisUtterance(textToRead);
+        const voices = window.speechSynthesis.getVoices();
+        let selectedVoice = null;
+        if (lang === "ar") {
+          const prefId = document.getElementById("device-ar-voice")?.value || voicePrefs.deviceArVoice;
+          selectedVoice = voices.find(v => (v.voiceURI || v.name) === prefId)
+            || voices.map(v => ({v, score: scoreArabicVoice(v)})).filter(x => x.score >= 0).sort((a,b) => b.score-a.score)[0]?.v;
+          utter.lang = (selectedVoice && selectedVoice.lang) || "ar-SA";
+          utter.rate = 0.88;
+        } else {
+          const prefId = document.getElementById("device-tr-voice")?.value || voicePrefs.deviceTrVoice;
+          selectedVoice = voices.find(v => (v.voiceURI || v.name) === prefId)
+            || voices.map(v => ({v, score: scoreTurkishVoice(v)})).filter(x => x.score >= 0).sort((a,b) => b.score-a.score)[0]?.v;
+          utter.lang = (selectedVoice && selectedVoice.lang) || "tr-TR";
+          utter.rate = 0.91;
+        }
+        if (selectedVoice) utter.voice = selectedVoice;
+        utter.pitch = 1.16;
+        utter.onend = () => {
+          updateSpeakButton(false);
+          if (typeof onDone === "function") onDone();
+        };
+        utter.onerror = () => {
+          updateSpeakButton(false);
+          if (typeof onDone === "function") onDone();
+        };
+        updateSpeakButton(true);
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        updateSpeakButton(false);
+        if (typeof onDone === "function") onDone();
+      }
+    };
+
     function speakArabicWord(item) {
       if (!item) return;
+      if (document.body && document.body.classList.contains("tevhid-cocuk-mode")) {
+        window.speakCocukNarration(item.ar, "ar");
+        return;
+      }
       aiSpeak(item.ar, "ar", item.id);
     }
     function speakFrontForCurrentDirection(item) {
@@ -2966,7 +3017,11 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       triggerHaptic("audio");
       if (state.queue.length === 0) return;
       const item = VOCAB.find(v => v.id === state.queue[0].id);
-      speakFrontForCurrentDirection(item);
+      if (document.body && document.body.classList.contains("tevhid-cocuk-mode") && state.direction === "ar-tr") {
+        speakArabicWord(item);
+      } else {
+        speakFrontForCurrentDirection(item);
+      }
     });
 
     const meaningTriggerEl = document.getElementById("meaning-audio-trigger");
@@ -3493,8 +3548,6 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
         window._cocukWordStep = "read";
         if (typeof window.playCocukReactionThenExplain === "function") {
           window.playCocukReactionThenExplain(false, () => {
-            try { speakArabicWord(item); } catch (e) {}
-            const spokenAudio = currentAudio;
             let advanced = false;
             const advanceToNext = () => {
               if (advanced) return;
@@ -3511,12 +3564,15 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
               saveState();
               renderAll();
             };
-            if (spokenAudio && typeof spokenAudio.addEventListener === "function") {
-              spokenAudio.addEventListener("ended", advanceToNext, { once: true });
-              spokenAudio.addEventListener("error", advanceToNext, { once: true });
+            // The companion explicitly promises a retry, then asks for the
+            // next card now. The missed card remains queued for later review.
+            const retryMessage = "Sorun değil! Bu kelimeyi birazdan tekrar deneyeceğiz. Ama önce sıradaki kelimeyi oku.";
+            if (typeof window.speakCocukNarration === "function") {
+              window.speakCocukNarration(retryMessage, "tr", advanceToNext);
+              // Safety net for browsers whose speech engine omits onend.
               setTimeout(advanceToNext, 9000);
             } else {
-              setTimeout(advanceToNext, 1800);
+              setTimeout(advanceToNext, 1200);
             }
           });
         } else {
@@ -5758,11 +5814,8 @@ body.tevhid-cocuk-mode #btn-cocuk-read-done.is-visible { display: inline-flex; a
       finished = true;
       if (typeof onDone === "function") onDone();
     };
-    const fallback = setTimeout(finish, 3200);
-    playCompanionClip(clipKey, () => {
-      clearTimeout(fallback);
-      finish();
-    });
+    // Do not cut off a longer reassurance clip; wait for its real end.
+    playCompanionClip(clipKey, finish);
   };
 
   window.playCocukButtonReactionAndWait = function(buttonKey, onDone) {
@@ -6259,6 +6312,64 @@ body.tevhid-cocuk-mode #cocuk-companion-img { position:relative !important; z-in
   body.tevhid-cocuk-mode .cocuk-companion-avatar-wrap {
     height: 410px !important;
     min-height: 410px !important;
+  }
+}
+</style>
+
+
+<style id="cocuk-final-full-body-child-voice-and-retry-flow">
+@media (max-width: 700px) {
+  body.tevhid-cocuk-mode .cocuk-quiz-hero {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    padding: 8px 4px 4px !important;
+  }
+  body.tevhid-cocuk-mode #cocuk-companion-stage {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    flex: 0 0 auto !important;
+    align-self: stretch !important;
+    overflow: visible !important;
+  }
+  body.tevhid-cocuk-mode .cocuk-companion-avatar-wrap {
+    width: 100% !important;
+    height: 540px !important;
+    min-height: 540px !important;
+    overflow: visible !important;
+    display: flex !important;
+    align-items: flex-end !important;
+    justify-content: center !important;
+  }
+  body.tevhid-cocuk-mode #cocuk-companion-img,
+  body.tevhid-cocuk-mode .cocuk-companion-img {
+    display: block !important;
+    width: auto !important;
+    height: 100% !important;
+    max-width: min(100%, 310px) !important;
+    max-height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    object-fit: contain !important;
+    object-position: center bottom !important;
+    clip-path: none !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+    opacity: 1 !important;
+  }
+  body.tevhid-cocuk-mode #card-front-area {
+    width: 100% !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+  }
+}
+@media (max-width: 420px) {
+  body.tevhid-cocuk-mode .cocuk-companion-avatar-wrap {
+    height: 510px !important;
+    min-height: 510px !important;
   }
 }
 </style>
