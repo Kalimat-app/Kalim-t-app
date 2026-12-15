@@ -1053,6 +1053,8 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
           <div class="cocuk-companion-avatar-wrap">
             <div class="cocuk-companion-aura-glow"></div>
             <div class="cocuk-companion-nur-face"></div>
+            <div class="cocuk-aura-orbit cocuk-aura-orbit-back" aria-hidden="true"></div>
+            <div class="cocuk-aura-orbit cocuk-aura-orbit-front" aria-hidden="true"></div>
             <div class="cocuk-companion-letters" aria-hidden="true">
               <span>أ</span><span>ب</span><span>ج</span><span>م</span><span>ن</span><span>ي</span>
             </div>
@@ -3500,8 +3502,9 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
         const spokenWords = spokenLoose.split(" ").filter(w => w.length >= 3);
         for (const tw of targetWords) {
           for (const sw of spokenWords) {
-            const maxD = tw.length >= 6 ? 2 : 1;
+            const maxD = tw.length >= 5 ? 2 : 1;
             if (levenshtein(tw, sw) <= maxD) return true;
+            if (tw.length >= 5 && sw.length >= 4 && tw.slice(0, 4) === sw.slice(0, 4)) return true;
           }
         }
       }
@@ -3807,7 +3810,7 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       } catch (e) {}
     }
 
-    document.getElementById("btn-voice-mic")?.addEventListener("click", async () => {
+    document.getElementById("btn-voice-mic")?.addEventListener("click", () => {
       if (state.queue.length === 0 || voiceAutoGradingPending) return;
       try { if (typeof window.unlockKelimoAudio === "function") window.unlockKelimoAudio(); } catch (e) {}
       triggerHaptic("tap");
@@ -3833,24 +3836,12 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
 
       if (promptBox) promptBox.classList.add("hidden");
 
-      const perm = await ensureMicrophonePermission();
-      if (!perm.ok) {
-        if (fb) {
-          fb.classList.remove("hidden");
-          fb.style.color = "#a94d3f";
-          fb.textContent = perm.reason === "unsupported"
-            ? "Bu sayfada mikrofon kullanılamıyor (güvenli bağlantı / HTTPS gerekli). Tarayıcı ayarlarından izin verip sayfayı HTTPS ile aç."
-            : "Mikrofon izni verilmedi. Tarayıcı / Android ayarlarından izin verip tekrar dene.";
-        }
-        return;
-      }
-
       stopSpeech();
       voiceTranscript = "";
       voiceRecognition = new SR();
       voiceRecognition.lang = (state.direction === "tr-ar" || (document.body.classList.contains("tevhid-cocuk-mode") && window._cocukWordStep === "read" && !state.revealed)) ? "ar-SA" : "tr-TR";
       voiceRecognition.interimResults = true;
-      voiceRecognition.maxAlternatives = 1;
+      voiceRecognition.maxAlternatives = 5;
       voiceListening = true;
 
       const micBtn = document.getElementById("btn-voice-mic");
@@ -3858,33 +3849,79 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
       if (fb) {
         fb.classList.remove("hidden");
         fb.style.color = "#8c6d23";
-        fb.textContent = (document.body.classList.contains("tevhid-cocuk-mode") && state.direction === "ar-tr" && window._cocukWordStep === "read" && !state.revealed) ? "🎙️ Dinleniyor... Önce Arapça kelimeyi sesli oku." : "🎙️ Dinleniyor... Cevabı söyle.";
+        fb.textContent = "🎙️ Dinleniyor... Şimdi söyle.";
       }
 
       let finalTranscript = "";
+      let submitted = false;
+      let speechEndTimer = null;
+      const currentItem = VOCAB.find(v => v.id === state.queue[0].id);
+
+      voiceRecognition.onspeechend = () => {
+        clearTimeout(speechEndTimer);
+        speechEndTimer = setTimeout(() => {
+          if (voiceListening && !submitted) {
+            try { voiceRecognition.stop(); } catch (e) {}
+          }
+        }, 350);
+      };
+
       voiceRecognition.onresult = (event) => {
-        let interim = "";
+        if (submitted) return;
+        let interimBest = "";
+        let finalAlts = [];
         for (let i = event.resultIndex; i < event.results.length; i++) {
-          const t = event.results[i][0].transcript;
-          if (event.results[i].isFinal) finalTranscript += " " + t;
-          else interim += t;
+          const res = event.results[i];
+          const alts = [];
+          for (let a = 0; a < res.length; a++) {
+            const t = String(res[a].transcript || "").trim();
+            if (t) alts.push(t);
+          }
+          if (res.isFinal) {
+            finalAlts.push(...alts);
+            if (alts[0]) finalTranscript += " " + alts[0];
+          } else {
+            if (!interimBest && alts[0]) interimBest = alts[0];
+            // Instant match on interim alternatives so children don't wait 3s for silence timeout
+            if (currentItem) {
+              for (const alt of alts) {
+                if (evaluateSpokenAnswer(alt, currentItem)) {
+                  submitted = true;
+                  clearTimeout(speechEndTimer);
+                  stopVoiceRecognitionUI();
+                  try { voiceRecognition.stop(); } catch (e) {}
+                  submitVoiceAnswer(alt);
+                  return;
+                }
+              }
+            }
+          }
         }
-        const combined = (finalTranscript + " " + interim).trim();
-        voiceTranscript = combined;
+        const combined = (finalTranscript + " " + interimBest).trim();
+        if (combined) voiceTranscript = combined;
         if (fb && combined) {
           fb.classList.remove("hidden");
           fb.style.color = "#8c6d23";
           fb.textContent = "🎙️ Dinleniyor... \"" + combined + "\"";
         }
         if (finalTranscript.trim()) {
+          let chosen = finalTranscript.trim();
+          if (currentItem && finalAlts.length) {
+            for (const alt of finalAlts) {
+              if (evaluateSpokenAnswer(alt, currentItem)) { chosen = alt; break; }
+            }
+          }
+          submitted = true;
+          clearTimeout(speechEndTimer);
           stopVoiceRecognitionUI();
           try { voiceRecognition.stop(); } catch (e) {}
-          submitVoiceAnswer(finalTranscript.trim());
+          submitVoiceAnswer(chosen);
         }
       };
       voiceRecognition.onerror = (ev) => {
+        clearTimeout(speechEndTimer);
         stopVoiceRecognitionUI();
-        if (fb) {
+        if (fb && !submitted) {
           fb.classList.remove("hidden");
           fb.style.color = "#a94d3f";
           fb.textContent = (ev.error === "not-allowed" || ev.error === "service-not-allowed")
@@ -3893,13 +3930,19 @@ main nav[aria-label="Ana menü"] button.tab-active{background:#fff!important;col
         }
       };
       voiceRecognition.onend = () => {
+        clearTimeout(speechEndTimer);
         stopVoiceRecognitionUI();
-        if (!voiceAutoGradingPending && !finalTranscript.trim() && voiceTranscript.trim()) {
+        if (!submitted && !voiceAutoGradingPending && voiceTranscript.trim()) {
+          submitted = true;
           submitVoiceAnswer(voiceTranscript.trim());
         }
       };
 
-      try { voiceRecognition.start(); } catch (e) { stopVoiceRecognitionUI(); }
+      try {
+        voiceRecognition.start();
+      } catch (e) {
+        stopVoiceRecognitionUI();
+      }
     });
 
     document.getElementById("btn-mic-allow")?.addEventListener("click", async () => {
@@ -6362,7 +6405,7 @@ body.tevhid-cocuk-mode #cocuk-companion-img { position:relative !important; z-in
 
 
 <style id="cocuk-aura-rebuild-no-cover">
-/* Rebuild aura behind the avatar so nothing of the boy's body is ever covered */
+/* Strong 6-tier aura, 3D front-to-back orbital rings, clockwise rotating letters, and Z-Fold 8 compact layout */
 body.tevhid-cocuk-mode #cocuk-companion-stage,
 body.tevhid-cocuk-mode .cocuk-companion-avatar-wrap,
 body.tevhid-cocuk-mode .cocuk-quiz-hero {
@@ -6374,7 +6417,7 @@ body.tevhid-cocuk-mode .cocuk-companion-avatar-wrap {
   isolation: isolate;
 }
 
-/* Boy image always strictly on top, 100% opaque, no radial mask */
+/* Boy image strictly on layer 5, opaque, crisp */
 body.tevhid-cocuk-mode #cocuk-companion-img,
 body.tevhid-cocuk-mode .cocuk-companion-img {
   position: relative !important;
@@ -6383,105 +6426,132 @@ body.tevhid-cocuk-mode .cocuk-companion-img {
   -webkit-mask-image: none !important;
   mask-image: none !important;
   clip-path: none !important;
-  filter: drop-shadow(0 6px 12px rgba(27, 67, 50, 0.16)) !important;
+  filter: drop-shadow(0 6px 14px rgba(27, 67, 50, 0.22)) !important;
+  height: clamp(195px, 32vh, 275px) !important;
+  width: auto !important;
+  max-width: 100% !important;
+  object-fit: contain !important;
 }
 
-/* Main aura glow strictly behind the boy (z-index: 1), smooth edge-free radial fade */
+/* Main aura glow behind the boy (z-index: 1) — much stronger & visibly scales per tier */
 body.tevhid-cocuk-mode .cocuk-companion-aura-glow {
   position: absolute !important;
   z-index: 1 !important;
-  inset: -6px -22px -4px !important;
+  inset: -14px -32px -10px !important;
   border-radius: 999px !important;
   pointer-events: none !important;
-  opacity: 0.24 !important;
-  transform: scale(0.96);
-  filter: none !important;
+  opacity: 0.42 !important;
+  transform: scale(0.95);
   background: radial-gradient(
-    ellipse 58% 66% at 50% 52%,
-    rgba(253, 224, 71, 0.42) 0%,
-    rgba(110, 231, 183, 0.22) 44%,
-    rgba(110, 231, 183, 0) 70%
+    ellipse 64% 72% at 50% 50%,
+    rgba(250, 204, 21, 0.72) 0%,
+    rgba(52, 211, 153, 0.44) 44%,
+    rgba(52, 211, 153, 0) 74%
   ) !important;
-  transition: opacity 0.6s ease, transform 0.6s ease, filter 0.6s ease !important;
+  transition: opacity 0.5s ease, transform 0.5s ease, filter 0.5s ease !important;
 }
 
-/* Stage-specific aura color harmony */
 body.tevhid-cocuk-mode #cocuk-companion-stage[data-perm-stage="1"] .cocuk-companion-aura-glow {
   background: radial-gradient(
-    ellipse 58% 66% at 50% 52%,
-    rgba(245, 158, 11, 0.40) 0%,
-    rgba(253, 230, 138, 0.22) 44%,
-    rgba(253, 230, 138, 0) 70%
+    ellipse 64% 72% at 50% 50%,
+    rgba(245, 158, 11, 0.72) 0%,
+    rgba(253, 224, 71, 0.44) 45%,
+    rgba(253, 224, 71, 0) 75%
   ) !important;
 }
 body.tevhid-cocuk-mode #cocuk-companion-stage[data-perm-stage="2"] .cocuk-companion-aura-glow {
   background: radial-gradient(
-    ellipse 58% 66% at 50% 52%,
-    rgba(167, 243, 208, 0.44) 0%,
-    rgba(186, 230, 253, 0.24) 44%,
-    rgba(186, 230, 253, 0) 70%
+    ellipse 64% 72% at 50% 50%,
+    rgba(16, 185, 129, 0.68) 0%,
+    rgba(56, 189, 248, 0.42) 45%,
+    rgba(56, 189, 248, 0) 75%
   ) !important;
 }
 body.tevhid-cocuk-mode #cocuk-companion-stage[data-perm-stage="3"] .cocuk-companion-aura-glow {
   background: radial-gradient(
-    ellipse 58% 66% at 50% 52%,
-    rgba(52, 211, 153, 0.42) 0%,
-    rgba(253, 224, 71, 0.24) 44%,
-    rgba(253, 224, 71, 0) 70%
+    ellipse 64% 72% at 50% 50%,
+    rgba(16, 185, 129, 0.72) 0%,
+    rgba(250, 204, 21, 0.46) 45%,
+    rgba(250, 204, 21, 0) 75%
   ) !important;
 }
 body.tevhid-cocuk-mode #cocuk-companion-stage[data-perm-stage="4"] .cocuk-companion-aura-glow {
   background: radial-gradient(
-    ellipse 58% 66% at 50% 52%,
-    rgba(56, 189, 248, 0.42) 0%,
-    rgba(165, 243, 252, 0.24) 44%,
-    rgba(165, 243, 252, 0) 70%
+    ellipse 64% 72% at 50% 50%,
+    rgba(14, 165, 233, 0.74) 0%,
+    rgba(103, 232, 249, 0.46) 45%,
+    rgba(103, 232, 249, 0) 75%
   ) !important;
 }
 body.tevhid-cocuk-mode #cocuk-companion-stage[data-perm-stage="5"] .cocuk-companion-aura-glow {
   background: radial-gradient(
-    ellipse 60% 68% at 50% 52%,
-    rgba(254, 240, 138, 0.50) 0%,
-    rgba(255, 255, 255, 0.30) 44%,
-    rgba(255, 255, 255, 0) 70%
+    ellipse 66% 74% at 50% 50%,
+    rgba(250, 204, 21, 0.85) 0%,
+    rgba(254, 240, 138, 0.52) 45%,
+    rgba(254, 240, 138, 0) 76%
   ) !important;
 }
 
-/* Restore 6-tier daily aura progression behind the boy */
-body.tevhid-cocuk-mode #cocuk-companion-stage[data-daily-tier="1"] .cocuk-companion-aura-glow {
-  opacity: 0.38 !important;
-  transform: scale(1.00);
-}
-body.tevhid-cocuk-mode #cocuk-companion-stage[data-daily-tier="2"] .cocuk-companion-aura-glow {
-  opacity: 0.54 !important;
-  transform: scale(1.04);
-}
-body.tevhid-cocuk-mode #cocuk-companion-stage[data-daily-tier="3"] .cocuk-companion-aura-glow {
-  opacity: 0.70 !important;
-  transform: scale(1.08);
-  animation: auraPulseGentle 2.8s ease-in-out infinite;
-}
-body.tevhid-cocuk-mode #cocuk-companion-stage[data-daily-tier="4"] .cocuk-companion-aura-glow {
-  opacity: 0.82 !important;
-  transform: scale(1.12);
-  animation: auraPulseGentle 2.4s ease-in-out infinite;
-}
-body.tevhid-cocuk-mode #cocuk-companion-stage[data-daily-tier="5"] .cocuk-companion-aura-glow {
-  opacity: 0.92 !important;
-  transform: scale(1.16);
-  animation: auraPulseGentle 2.0s ease-in-out infinite;
-}
-body.tevhid-cocuk-mode #cocuk-companion-stage[data-daily-tier="6"] .cocuk-companion-aura-glow {
-  opacity: 1.00 !important;
-  transform: scale(1.20);
-  filter: brightness(1.12) !important;
-  animation: auraPulseGentle 1.8s ease-in-out infinite;
-}
+/* 6-tier daily progression */
+body.tevhid-cocuk-mode #cocuk-companion-stage[data-daily-tier="1"] .cocuk-companion-aura-glow { opacity: 0.52 !important; transform: scale(1.00); }
+body.tevhid-cocuk-mode #cocuk-companion-stage[data-daily-tier="2"] .cocuk-companion-aura-glow { opacity: 0.66 !important; transform: scale(1.05); }
+body.tevhid-cocuk-mode #cocuk-companion-stage[data-daily-tier="3"] .cocuk-companion-aura-glow { opacity: 0.78 !important; transform: scale(1.10); animation: auraPulseGentle 2.6s ease-in-out infinite; }
+body.tevhid-cocuk-mode #cocuk-companion-stage[data-daily-tier="4"] .cocuk-companion-aura-glow { opacity: 0.88 !important; transform: scale(1.14); animation: auraPulseGentle 2.2s ease-in-out infinite; }
+body.tevhid-cocuk-mode #cocuk-companion-stage[data-daily-tier="5"] .cocuk-companion-aura-glow { opacity: 0.96 !important; transform: scale(1.18); animation: auraPulseGentle 1.9s ease-in-out infinite; }
+body.tevhid-cocuk-mode #cocuk-companion-stage[data-daily-tier="6"] .cocuk-companion-aura-glow { opacity: 1.00 !important; transform: scale(1.24); filter: saturate(1.28) brightness(1.08) !important; animation: auraPulseGentle 1.6s ease-in-out infinite; }
 
-/* Head halo strictly behind the head (z-index: 2), never over the face */
+/* 3D Front-to-Back Rotating Orbital Aura Rings */
+@keyframes cocukOrbitSweep {
+  0%   { transform: translate(-50%, -50%) perspective(420px) rotateX(68deg) rotateZ(0deg); }
+  100% { transform: translate(-50%, -50%) perspective(420px) rotateX(68deg) rotateZ(360deg); }
+}
+body.tevhid-cocuk-mode .cocuk-aura-orbit {
+  position: absolute !important;
+  left: 50% !important;
+  top: 54% !important;
+  width: 210px !important;
+  height: 210px !important;
+  border-radius: 999px !important;
+  pointer-events: none !important;
+  opacity: 0 !important;
+  background: conic-gradient(
+    from 0deg,
+    rgba(250, 204, 21, 0) 0deg,
+    rgba(250, 204, 21, 0.85) 55deg,
+    rgba(52, 211, 153, 0.92) 125deg,
+    rgba(255, 255, 255, 0.95) 165deg,
+    rgba(52, 211, 153, 0.35) 210deg,
+    rgba(250, 204, 21, 0) 280deg,
+    rgba(250, 204, 21, 0) 360deg
+  ) !important;
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 14px), #000 calc(100% - 11px), #000 calc(100% - 3px), transparent 100%);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 14px), #000 calc(100% - 11px), #000 calc(100% - 3px), transparent 100%);
+  animation: cocukOrbitSweep 5.5s linear infinite !important;
+  transition: opacity 0.5s ease !important;
+}
+/* Back half (behind the boy) */
+body.tevhid-cocuk-mode .cocuk-aura-orbit-back {
+  z-index: 2 !important;
+  clip-path: inset(0 0 50% 0) !important;
+  filter: blur(1.5px) !important;
+}
+/* Front half (sweeping across in front of the boy) */
+body.tevhid-cocuk-mode .cocuk-aura-orbit-front {
+  z-index: 7 !important;
+  clip-path: inset(50% 0 0 0) !important;
+  filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.65)) !important;
+}
+body.tevhid-cocuk-mode #cocuk-companion-stage[data-daily-tier="1"] .cocuk-aura-orbit { opacity: 0.38 !important; animation-duration: 7.5s !important; }
+body.tevhid-cocuk-mode #cocuk-companion-stage[data-daily-tier="2"] .cocuk-aura-orbit { opacity: 0.55 !important; animation-duration: 6.5s !important; }
+body.tevhid-cocuk-mode #cocuk-companion-stage[data-daily-tier="3"] .cocuk-aura-orbit { opacity: 0.72 !important; animation-duration: 5.5s !important; }
+body.tevhid-cocuk-mode #cocuk-companion-stage[data-daily-tier="4"] .cocuk-aura-orbit { opacity: 0.84 !important; animation-duration: 4.8s !important; }
+body.tevhid-cocuk-mode #cocuk-companion-stage[data-daily-tier="5"] .cocuk-aura-orbit { opacity: 0.94 !important; animation-duration: 4.2s !important; }
+body.tevhid-cocuk-mode #cocuk-companion-stage[data-daily-tier="6"] .cocuk-aura-orbit { opacity: 1.00 !important; animation-duration: 3.6s !important; width: 224px !important; height: 224px !important; }
+
+/* Head halo strictly behind the head (z-index: 2) */
 body.tevhid-cocuk-mode .cocuk-companion-nur-face {
   position: absolute !important;
-  top: 2% !important;
+  top: 0% !important;
   left: 50% !important;
   width: 124px !important;
   height: 124px !important;
@@ -6492,42 +6562,85 @@ body.tevhid-cocuk-mode .cocuk-companion-nur-face {
   opacity: 0 !important;
   background: radial-gradient(
     circle,
-    rgba(255, 251, 220, 0.72) 0%,
-    rgba(253, 224, 71, 0.22) 45%,
-    transparent 72%
+    rgba(254, 240, 138, 0.88) 0%,
+    rgba(250, 204, 21, 0.40) 48%,
+    transparent 74%
   ) !important;
   transition: opacity 0.6s ease !important;
 }
-body.tevhid-cocuk-mode #cocuk-companion-stage[data-daily-tier="4"] .cocuk-companion-nur-face { opacity: 0.45 !important; }
-body.tevhid-cocuk-mode #cocuk-companion-stage[data-daily-tier="5"] .cocuk-companion-nur-face { opacity: 0.70 !important; }
-body.tevhid-cocuk-mode #cocuk-companion-stage[data-daily-tier="6"] .cocuk-companion-nur-face { opacity: 0.90 !important; }
+body.tevhid-cocuk-mode #cocuk-companion-stage[data-daily-tier="3"] .cocuk-companion-nur-face { opacity: 0.40 !important; }
+body.tevhid-cocuk-mode #cocuk-companion-stage[data-daily-tier="4"] .cocuk-companion-nur-face { opacity: 0.62 !important; }
+body.tevhid-cocuk-mode #cocuk-companion-stage[data-daily-tier="5"] .cocuk-companion-nur-face { opacity: 0.82 !important; }
+body.tevhid-cocuk-mode #cocuk-companion-stage[data-daily-tier="6"] .cocuk-companion-nur-face { opacity: 1.00 !important; }
 
-/* Floating Arabic letters strictly behind the boy & centered closely around his silhouette */
-body.tevhid-cocuk-mode .cocuk-companion-letters {
-  z-index: 2 !important;
-  pointer-events: none !important;
-  inset: 0 6px !important;
+/* Arabic letters orbiting CLOCKWISE around the boy while staying upright */
+@keyframes cocukLettersOrbitCW {
+  0%   { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
 }
-body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(1) { left: 6px; top: 16%; }
-body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(2) { right: 6px; top: 20%; }
-body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(3) { left: 2px; top: 48%; }
-body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(4) { right: 2px; top: 51%; }
-body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(5) { left: 10px; bottom: 13%; }
-body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(6) { right: 10px; bottom: 15%; }
+@keyframes cocukLetterKeepUpright {
+  0%   { transform: rotate(0deg); }
+  100% { transform: rotate(-360deg); }
+}
+body.tevhid-cocuk-mode .cocuk-companion-letters {
+  z-index: 6 !important;
+  pointer-events: none !important;
+  inset: 0 !important;
+  transform-origin: 50% 50% !important;
+  animation: cocukLettersOrbitCW 18s linear infinite !important;
+}
+body.tevhid-cocuk-mode .cocuk-companion-letters span {
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  animation: cocukLetterKeepUpright 18s linear infinite !important;
+  text-shadow: 0 1px 6px rgba(250, 204, 21, 0.55) !important;
+}
+body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(1) { left: 10%; top: 14%; }
+body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(2) { right: 10%; top: 18%; }
+body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(3) { left: 4%;  top: 48%; }
+body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(4) { right: 4%; top: 50%; }
+body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(5) { left: 14%; bottom: 12%; }
+body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(6) { right: 14%; bottom: 14%; }
 
-@media (max-width: 700px) {
-  body.tevhid-cocuk-mode .cocuk-companion-letters {
-    inset: 0 10px !important;
-  }
-  body.tevhid-cocuk-mode .cocuk-companion-letters span {
-    font-size: 13px !important;
-  }
-  body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(1) { left: 8px; top: 15%; }
-  body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(2) { right: 8px; top: 19%; }
-  body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(3) { left: 4px; top: 47%; }
-  body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(4) { right: 4px; top: 50%; }
-  body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(5) { left: 12px; bottom: 14%; }
-  body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(6) { right: 12px; bottom: 16%; }
+/* Compact Z-Fold 8 layout so everything fits cleanly on one screen */
+body.tevhid-cocuk-mode #flashcard-container {
+  padding: 12px 14px !important;
+  border-radius: 22px !important;
+}
+body.tevhid-cocuk-mode .cocuk-card-top,
+body.tevhid-cocuk-mode #flashcard-container > div:first-child {
+  margin-bottom: 6px !important;
+}
+body.tevhid-cocuk-mode .cocuk-quiz-hero {
+  gap: 8px !important;
+  margin-bottom: 6px !important;
+}
+body.tevhid-cocuk-mode .cocuk-companion-stage {
+  padding: 4px 0 !important;
+}
+body.tevhid-cocuk-mode .cocuk-companion-badges {
+  margin-top: 4px !important;
+  gap: 4px !important;
+}
+body.tevhid-cocuk-mode .cocuk-comp-pill {
+  padding: 3px 9px !important;
+  font-size: 11px !important;
+}
+body.tevhid-cocuk-mode #card-front-area {
+  padding-top: 6px !important;
+  padding-bottom: 6px !important;
+}
+body.tevhid-cocuk-mode #voice-answer-box.kelimo-voice-box {
+  margin: 6px auto 6px !important;
+}
+body.tevhid-cocuk-mode #btn-voice-mic,
+body.tevhid-cocuk-mode #btn-reveal {
+  padding-top: 11px !important;
+  padding-bottom: 11px !important;
+  min-height: 44px !important;
+}
+body.tevhid-cocuk-mode #btn-reveal {
+  margin-top: 0 !important;
 }
 </style>
 
@@ -6542,7 +6655,7 @@ body.tevhid-cocuk-mode #flashcard-container #btn-front-word-audio {
   flex-wrap: nowrap !important;
 }
 body.tevhid-cocuk-mode #flashcard-container #card-front-main:not(.kelimo-front-turkish) {
-  font-size: clamp(2.4rem, 9.5vw, 4.8rem) !important;
+  font-size: clamp(2.8rem, 10.5vw, 5.0rem) !important;
   line-height: 1.45 !important;
   white-space: nowrap !important;
   word-break: keep-all !important;
