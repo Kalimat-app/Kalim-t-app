@@ -6505,17 +6505,33 @@ body.tevhid-cocuk-mode #cocuk-companion-stage[data-daily-tier="4"] .cocuk-compan
 body.tevhid-cocuk-mode #cocuk-companion-stage[data-daily-tier="5"] .cocuk-companion-nur-face { opacity: 0.70 !important; }
 body.tevhid-cocuk-mode #cocuk-companion-stage[data-daily-tier="6"] .cocuk-companion-nur-face { opacity: 0.90 !important; }
 
-/* Floating Arabic letters strictly behind the boy & around the outer perimeter */
+/* Floating Arabic letters strictly behind the boy & centered closely around his silhouette */
 body.tevhid-cocuk-mode .cocuk-companion-letters {
   z-index: 2 !important;
   pointer-events: none !important;
+  inset: 0 6px !important;
 }
-body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(1) { left: -10px; top: 16%; }
-body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(2) { right: -10px; top: 20%; }
-body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(3) { left: -12px; top: 50%; }
-body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(4) { right: -12px; top: 53%; }
-body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(5) { left: -4px; bottom: 12%; }
-body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(6) { right: -4px; bottom: 14%; }
+body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(1) { left: 6px; top: 16%; }
+body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(2) { right: 6px; top: 20%; }
+body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(3) { left: 2px; top: 48%; }
+body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(4) { right: 2px; top: 51%; }
+body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(5) { left: 10px; bottom: 13%; }
+body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(6) { right: 10px; bottom: 15%; }
+
+@media (max-width: 700px) {
+  body.tevhid-cocuk-mode .cocuk-companion-letters {
+    inset: 0 10px !important;
+  }
+  body.tevhid-cocuk-mode .cocuk-companion-letters span {
+    font-size: 13px !important;
+  }
+  body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(1) { left: 8px; top: 15%; }
+  body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(2) { right: 8px; top: 19%; }
+  body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(3) { left: 4px; top: 47%; }
+  body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(4) { right: 4px; top: 50%; }
+  body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(5) { left: 12px; bottom: 14%; }
+  body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(6) { right: 12px; bottom: 16%; }
+}
 </style>
 
 </body></html>
