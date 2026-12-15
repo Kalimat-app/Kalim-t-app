@@ -6533,10 +6533,85 @@ body.tevhid-cocuk-mode .cocuk-companion-letters span:nth-child(6) { right: 10px;
 
 
 <style id="cocuk-arabic-double-size">
-/* Double the Arabic word size in Cocuk mode so reading stays front and center */
+/* Keep Arabic words connected on a single line without mid-word splitting */
+body.tevhid-cocuk-mode #flashcard-container #btn-front-word-audio {
+  padding-left: 8px !important;
+  padding-right: 8px !important;
+  gap: 8px !important;
+  max-width: 100% !important;
+  flex-wrap: nowrap !important;
+}
 body.tevhid-cocuk-mode #flashcard-container #card-front-main:not(.kelimo-front-turkish) {
-  font-size: clamp(4.2rem, 15vw, 6.8rem) !important;
-  line-height: 1.35 !important;
+  font-size: clamp(2.4rem, 9.5vw, 4.8rem) !important;
+  line-height: 1.45 !important;
+  white-space: nowrap !important;
+  word-break: keep-all !important;
+  overflow-wrap: normal !important;
+  display: inline-block !important;
+  direction: rtl !important;
 }
 </style>
+<script id="cocuk-arabic-fit-and-center">
+(function() {
+  function fitCocukArabicWord() {
+    if (!document.body || !document.body.classList.contains('tevhid-cocuk-mode')) return;
+    var el = document.getElementById('card-front-main');
+    var btn = document.getElementById('btn-front-word-audio');
+    var area = document.getElementById('card-front-area');
+    if (!el || !btn || !area || el.classList.contains('kelimo-front-turkish')) return;
+    el.style.fontSize = '';
+    el.style.whiteSpace = 'nowrap';
+    var avail = Math.max(110, area.clientWidth - 46);
+    var curPx = parseFloat(window.getComputedStyle(el).fontSize) || 44;
+    if (el.scrollWidth > avail) {
+      var scaled = Math.floor(curPx * (avail / el.scrollWidth) * 0.95);
+      var txt = (el.textContent || '').trim();
+      if (scaled < 28 && txt.indexOf(' ') !== -1) {
+        el.style.whiteSpace = 'normal';
+        el.style.fontSize = Math.max(26, scaled) + 'px';
+      } else {
+        el.style.fontSize = Math.max(20, scaled) + 'px';
+      }
+    }
+  }
+
+  var _centeredOnce = false;
+  function centerFlashcardOnStartup() {
+    if (_centeredOnce) return;
+    var card = document.getElementById('flashcard-container');
+    if (!card || card.offsetParent === null) return;
+    if (window.scrollY > 12) { _centeredOnce = true; return; }
+    var rect = card.getBoundingClientRect();
+    if (rect.height < 100) return;
+    var targetTop = window.scrollY + rect.top - Math.max(0, (window.innerHeight - rect.height) / 2);
+    window.scrollTo({ top: Math.max(0, Math.round(targetTop)), behavior: 'auto' });
+    _centeredOnce = true;
+  }
+
+  function init() {
+    fitCocukArabicWord();
+    var el = document.getElementById('card-front-main');
+    if (el && window.MutationObserver) {
+      new MutationObserver(function() {
+        requestAnimationFrame(fitCocukArabicWord);
+      }).observe(el, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    }
+    requestAnimationFrame(function() {
+      centerFlashcardOnStartup();
+      setTimeout(centerFlashcardOnStartup, 120);
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+  window.addEventListener('load', function() {
+    fitCocukArabicWord();
+    setTimeout(centerFlashcardOnStartup, 80);
+  }, { once: true });
+  window.addEventListener('resize', fitCocukArabicWord);
+})();
+</script>
 </body></html>
